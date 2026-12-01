@@ -7,9 +7,23 @@ function toHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** Lowercase hex digests of the UTF-8 bytes of `text`. Never rejects: on failure every digest is ''. */
+/** True when Web Crypto can compute the SHA digests (it needs a secure context). */
+export function shaAvailable(): boolean {
+  return typeof globalThis.crypto?.subtle?.digest === 'function'
+}
+
+/**
+ * Lowercase hex digests of the UTF-8 bytes of `text`. Never rejects. MD5 does not use Web Crypto,
+ * so if Web Crypto is missing or fails, only the SHA fields are ''.
+ */
 export async function hashText(text: string): Promise<Record<Algorithm, string>> {
   const bytes = new TextEncoder().encode(text)
+  const result: Record<Algorithm, string> = {
+    'MD5': md5(bytes),
+    'SHA-1': '',
+    'SHA-256': '',
+    'SHA-512': '',
+  }
   try {
     const digest = async (a: 'SHA-1' | 'SHA-256' | 'SHA-512') =>
       toHex(await crypto.subtle.digest(a, bytes))
@@ -18,8 +32,11 @@ export async function hashText(text: string): Promise<Record<Algorithm, string>>
       digest('SHA-256'),
       digest('SHA-512'),
     ])
-    return { 'MD5': md5(bytes), 'SHA-1': sha1, 'SHA-256': sha256, 'SHA-512': sha512 }
+    result['SHA-1'] = sha1
+    result['SHA-256'] = sha256
+    result['SHA-512'] = sha512
   } catch {
-    return { 'MD5': '', 'SHA-1': '', 'SHA-256': '', 'SHA-512': '' }
+    // leave the SHA fields empty
   }
+  return result
 }

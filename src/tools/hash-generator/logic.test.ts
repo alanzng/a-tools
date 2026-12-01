@@ -1,6 +1,6 @@
 import { md5 } from 'js-md5'
-import { describe, expect, it } from 'vitest'
-import { hashText } from './logic'
+import { describe, expect, it, vi } from 'vitest'
+import { hashText, shaAvailable } from './logic'
 
 describe('hashText', () => {
   it('matches the standard test vectors for "abc"', async () =>
@@ -26,5 +26,32 @@ describe('hashText', () => {
     const h = await hashText('Việt 🚀')
     expect(h['SHA-256']).toBe(expectedSha)
     expect(h['MD5']).toBe(md5(bytes))
+  })
+
+  it('still returns MD5 when a SHA digest fails', async () => {
+    const spy = vi.spyOn(crypto.subtle, 'digest').mockRejectedValue(new Error('nope'))
+    try {
+      expect(await hashText('abc')).toEqual({
+        'MD5': '900150983cd24fb0d6963f7d28e17f72',
+        'SHA-1': '',
+        'SHA-256': '',
+        'SHA-512': '',
+      })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})
+
+describe('shaAvailable', () => {
+  it('is true when Web Crypto is present', () => expect(shaAvailable()).toBe(true))
+
+  it('is false when crypto.subtle is undefined', () => {
+    vi.stubGlobal('crypto', { subtle: undefined })
+    try {
+      expect(shaAvailable()).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

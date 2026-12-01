@@ -2,11 +2,12 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import Tool from './Tool'
-import { hashText, type Algorithm } from './logic'
+import { hashText, shaAvailable, type Algorithm } from './logic'
 
 vi.mock('./logic', () => ({
   ALGORITHMS: ['MD5', 'SHA-1', 'SHA-256', 'SHA-512'],
   hashText: vi.fn(),
+  shaAvailable: vi.fn(() => true),
 }))
 
 type Hashes = Record<Algorithm, string>
@@ -25,6 +26,7 @@ function all(v: string): Hashes {
 
 beforeEach(() => {
   vi.mocked(hashText).mockReset()
+  vi.mocked(shaAvailable).mockReturnValue(true)
 })
 
 it('shows all four hashes for the typed text', async () => {
@@ -75,4 +77,15 @@ it('does not apply a pending result after the text was cleared', async () => {
   await user.clear(screen.getByLabelText('Text'))
   await act(async () => pending.resolve(all('late')))
   expect(screen.getByLabelText('MD5')).toHaveValue('')
+})
+
+it('explains that SHA needs a secure page, and still shows MD5', async () => {
+  const user = userEvent.setup()
+  vi.mocked(shaAvailable).mockReturnValue(false)
+  vi.mocked(hashText).mockResolvedValue({ ...all(''), 'MD5': 'm' })
+  render(<Tool />)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await user.type(screen.getByLabelText('Text'), 'abc')
+  expect(screen.getByRole('alert')).toHaveTextContent('SHA hashes need a secure (HTTPS) page')
+  await waitFor(() => expect(screen.getByLabelText('MD5')).toHaveValue('m'))
 })
