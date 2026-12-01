@@ -150,7 +150,7 @@ If a second tool needs something a first tool built privately, it moves into the
 - **Command palette:** opened with Cmd/Ctrl+K from anywhere. Fuzzy search over name, description, and keywords; Enter opens the tool. This is the primary way to reach a tool. With an empty query it lists recently used tools.
 - **Favourites:** toggled from the tool page and from lists; stored in `localStorage`.
 - **Recently used (my call):** the last 8 distinct tools opened, most recent first, stored in `localStorage`. Shown in exactly one place: the command palette's empty state, so Cmd/Ctrl+K then Enter returns to the previous tool.
-- **Theme:** light, dark, or follow system; stored in `localStorage`.
+- **Theme:** light, dark, or follow system; stored in `localStorage`. Default is dark (see section 9).
 - **Stored data is preferences only:** favourites, recents, theme, sidebar state, and per-tool options that are not content (for example JSON indent size). Tool input and output text is never stored.
 - **Loading:** a tool's chunk loads behind a Suspense fallback.
 - **Failure isolation:** each tool renders inside its own error boundary. A crash shows an error panel with a reload-tool button; the shell keeps working.
@@ -203,17 +203,18 @@ Acceptance for v1 (my call): with the production build served by `npm run previe
 
 ## 9. Visual design
 
-The look and layout were settled with mockups. The mockup files are kept locally (not in git) under `.superpowers/brainstorm/`: `layout.html` and `visual-style.html`. The chosen style is option 3 in `visual-style.html`, which is the visual reference for the build.
+The look and layout were settled with mockups. The mockup files are kept locally (not in git) under `.superpowers/brainstorm/`: `layout.html` and `visual-style.html`. The chosen style is option 2 in `visual-style.html` ("Dense terminal"), which is the visual reference for the build.
 
-- **Visual style (decided): soft and colourful.** The owner chose this over a clean neutral style and a dense terminal style. Its defining traits:
-  - a lightly tinted background, with a slightly deeper tint for the sidebar and white surfaces for inputs and outputs;
-  - generous rounding (about 10px on controls, slightly more on panels) and roomy spacing;
-  - one strong accent colour, used for the selected sidebar item (solid fill, white text), primary actions, and keys in formatted output;
-  - a colour per category, shown as a dot beside each tool in the sidebar and on its home card;
-  - a rounded, friendly typeface for headings where the system provides one, a plain sans-serif for the UI, and monospace for all tool input and output.
-- **Colours (my call):** the mockup used violet as the accent with amber and cyan category dots. Treat violet as the starting accent; the builder picks the full category palette (one distinct colour per category in section 6.2) and may tune shades.
-- **Light and dark (my call):** both are built, following the system setting by default. Dark keeps the same character: a deep tinted background, not neutral grey or pure black. Text and controls must meet WCAG AA contrast in both.
-- **Category colour lives with the category, not the tool (my call):** it is defined once beside the `Category` union, so tools never choose colours.
+- **Visual style (decided, changed 2026-12-01): dense terminal.** The owner first chose "soft and colourful" (option 3), and v1 was built in it. After the build the owner switched to option 2. Its defining traits:
+  - dark first: a near-black, slightly blue background (about `#0d1117`), a darker sidebar, and thin blue-grey borders;
+  - monospace everywhere: UI labels, headings, sidebar and tool input/output all use the system monospace stack;
+  - tight spacing and small text (about 12-13px), so more fits on screen;
+  - small rounding (about 3px);
+  - one green accent (about `#5ad19a` on dark), used for the selected sidebar item (a dark green-tinted fill with green text), primary actions and success states.
+- **Follow-up, not v1:** colouring keys in formatted output (JSON, JWT) with the accent. It needs a read-only highlighted output component; v1 shows formatted output as plain monospace text.
+- **Default theme (my call):** dark when the person has not chosen one; light and "follow system" stay available from the theme toggle.
+- **Light variant (my call):** kept, with the same character: a light grey-white background, dark text, and a darker green accent chosen for contrast. Text and controls must meet WCAG AA contrast in both themes.
+- **Category colours (my call):** dropped, since the chosen mockup has no category dots. Categories are shown by their headings only. The per-category colour tokens and dots are removed.
 
 Layout:
 
