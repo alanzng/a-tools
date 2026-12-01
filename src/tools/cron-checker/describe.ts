@@ -111,6 +111,9 @@ export function describeCron(schedule: CronSchedule): string {
   const days: string[] = []
   if (restricted(dayOfMonth)) days.push(dayOfMonthPart(dayOfMonth))
   if (restrictedDow(dayOfWeek)) days.push(dayOfWeekPart(dayOfWeek))
+  const orRule = !dayOfMonth.star && !dayOfWeek.star
+  const everyDay = dayOfMonth.values.length === 31 || dayOfWeek.values.length === 7
+  if (orRule && everyDay) days.length = 0
   if (days.length > 0) parts.push(days.join(!dayOfMonth.star && !dayOfWeek.star && restrictedDow(dayOfWeek) ? ' or ' : ' and '))
   if (restricted(month)) parts.push(monthPart(month))
   return parts.join(', ')
