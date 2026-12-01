@@ -33,3 +33,12 @@ it('badges an expired token', async () => {
   await user.paste(`eyJhbGciOiJub25lIn0.${p}.`)
   expect(screen.getByText('Expired')).toBeInTheDocument()
 })
+
+it('says the signature is not verified', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  await user.click(screen.getByLabelText('Token'))
+  await user.paste(T)
+  expect(screen.getByText(/signature is not verified/)).toBeInTheDocument()
+  expect(screen.getByText('No expiry (exp) claim')).toBeInTheDocument()
+})

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { BadgeCheck, ExternalLink } from 'lucide-react'
 import {
   Button,
   ErrorNote,
@@ -44,7 +45,18 @@ const KIND_LABELS = {
   reserved: 'reserved',
 } as const
 
-const linkClass = 'text-foreground underline underline-offset-2 hover:text-muted-foreground'
+const linkClass =
+  'inline-flex items-center gap-1 rounded-sm text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50'
+
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a className={linkClass} href={href} target="_blank" rel="noreferrer">
+      {children}
+      <ExternalLink aria-hidden className="size-3" />
+      <span className="sr-only">{', opens in a new tab'}</span>
+    </a>
+  )
+}
 
 export default function Tool() {
   const [input, setInput] = useState('')
@@ -105,7 +117,7 @@ export default function Tool() {
   }
 
   return (
-    <ToolPage tool={tool}>
+    <ToolPage tool={tool} network="ipwho.is">
       <Stack>
         <div className="flex min-w-0 flex-col gap-3">
           <TextInput
@@ -113,7 +125,10 @@ export default function Tool() {
             value={input}
             onChange={edit}
             autoFocus
-            rows={2}
+            singleLine
+            onSubmit={() => {
+              if (canLookup && ip) void run(ip.lookupAddress)
+            }}
             placeholder="8.8.8.8 or 2001:4860:4860::8888"
             error={parsed && !parsed.ok ? parsed.error : null}
           />
@@ -125,9 +140,10 @@ export default function Tool() {
           {crawler ? (
             <span
               title={`List updated ${crawler.updated}`}
-              className="w-fit rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+              className="flex w-fit items-center gap-1 rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
             >
-              {`✓ Verified crawler: ${crawler.bot} (${crawler.operator})`}
+              <BadgeCheck aria-hidden className="size-3.5 shrink-0" />
+              {`Verified crawler: ${crawler.bot} (${crawler.operator})`}
             </span>
           ) : ip && isLookupable(ip.kind) ? (
             <p className="text-xs text-muted-foreground">
@@ -142,23 +158,9 @@ export default function Tool() {
               My IP
             </Button>
             {canLookup && ip ? (
-              <a
-                className={linkClass}
-                href={`http://ip-api.com/json/${ip.lookupAddress}?fields=66846719`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open in ip-api
-              </a>
+              <OutLink href={`http://ip-api.com/json/${ip.lookupAddress}?fields=66846719`}>Open in ip-api</OutLink>
             ) : null}
-            <a
-              className={linkClass}
-              href="http://edns.ip-api.com/json"
-              target="_blank"
-              rel="noreferrer"
-            >
-              DNS check
-            </a>
+            <OutLink href="http://edns.ip-api.com/json">DNS check</OutLink>
           </div>
           {ip && !isLookupable(ip.kind) ? (
             <p className="text-sm text-muted-foreground">

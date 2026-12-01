@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { ArrowLeftRight } from 'lucide-react'
 import {
+  Button,
   OptionSelect,
   OptionToggle,
   Panels,
@@ -22,6 +24,12 @@ export default function Tool() {
   const output =
     mode === 'encode' ? encodeBase64(input, { urlSafe }) : decoded?.ok ? decoded.value : ''
 
+  // Feed the output back in and flip the mode, for a quick round trip.
+  const swap = () => {
+    setInput(output)
+    setMode(mode === 'encode' ? 'decode' : 'encode')
+  }
+
   return (
     <ToolPage tool={tool}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -37,6 +45,10 @@ export default function Tool() {
         {mode === 'encode' ? (
           <OptionToggle label="URL-safe" checked={urlSafe} onChange={setUrlSafe} />
         ) : null}
+        <Button type="button" variant="outline" size="sm" disabled={output === ''} onClick={swap}>
+          <ArrowLeftRight aria-hidden />
+          Swap
+        </Button>
       </div>
       <Panels>
         <TextInput

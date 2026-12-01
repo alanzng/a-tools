@@ -15,7 +15,7 @@ export function OptionToggle({
   const id = useId()
   return (
     <div className="flex items-center gap-2">
-<Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v)} />
+      <Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v)} />
       <Label htmlFor={id}>{label}</Label>
     </div>
   )
@@ -47,7 +47,7 @@ export function OptionSelect<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
-            className="cursor-pointer rounded-md px-2 py-1 text-xs has-checked:bg-sidebar-accent has-checked:font-semibold has-checked:text-sidebar-accent-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-md px-2 py-1 text-xs pointer-coarse:px-3 pointer-coarse:py-2 has-checked:bg-sidebar-accent has-checked:font-semibold has-checked:text-sidebar-accent-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input
               type="radio"
@@ -102,7 +102,7 @@ export function OptionNumber({
         inputMode="numeric"
         autoComplete="off"
         value={draft}
-        className="h-7 w-20 font-mono"
+        className="h-9 w-20 font-mono md:h-7"
         onChange={(e) => {
           setDraft(e.target.value)
           onChange(parse(e.target.value))

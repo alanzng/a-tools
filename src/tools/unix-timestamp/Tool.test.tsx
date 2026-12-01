@@ -9,13 +9,13 @@ describe('Unix timestamp converter', () => {
     render(<Tool />)
     await user.type(screen.getByLabelText('Timestamp'), '1796121000')
     expect(screen.getByLabelText('ISO 8601')).toHaveValue('2026-12-01T10:30:00.000Z')
-    expect(screen.getByText('Read as seconds')).toBeInTheDocument()
+    expect(screen.getByText(/^Read as seconds · /)).toBeInTheDocument()
   })
 
   it('fills the current time with Now', async () => {
     const user = userEvent.setup()
     render(<Tool />)
-    await user.click(screen.getByRole('button', { name: 'Now' }))
+    await user.click(screen.getAllByRole('button', { name: 'Now' })[0]!)
     expect(Number((screen.getByLabelText('Timestamp') as HTMLTextAreaElement).value)).toBeCloseTo(Date.now() / 1000, -1)
   })
 
@@ -34,5 +34,18 @@ describe('Unix timestamp converter', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByLabelText('ISO 8601')).toHaveValue('')
     expect(screen.getByLabelText('Milliseconds')).toHaveValue('')
+  })
+  it('fills the date side with Now and converts it', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.click(screen.getAllByRole('button', { name: 'Now' })[1]!)
+    expect(Number((screen.getByLabelText('Seconds') as HTMLTextAreaElement).value)).toBeCloseTo(Date.now() / 1000, -1)
+  })
+
+  it('says how far the timestamp is from now', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Timestamp'), String(Math.floor(Date.now() / 1000) - 7200))
+    expect(screen.getByText(/2 hours ago/)).toBeInTheDocument()
   })
 })

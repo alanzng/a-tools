@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ErrorNote, Stack, TextInput, TextOutput, ToolPage } from '@/kit'
+import { ErrorNote, Stack, TextInput, ToolPage, ValueOutput } from '@/kit'
 import tool from './index'
 import { ALGORITHMS, hashText, shaAvailable, type Algorithm } from './logic'
 
@@ -32,13 +32,13 @@ export default function Tool() {
 
   return (
     <ToolPage tool={tool}>
-      <TextInput label="Text" value={text} onChange={onChange} autoFocus />
+      <TextInput label="Text" value={text} onChange={onChange} autoFocus rows={6} />
       {text !== '' && !shaAvailable() ? (
         <ErrorNote error={{ message: 'SHA hashes need a secure (HTTPS) page' }} />
       ) : null}
       <Stack>
         {ALGORITHMS.map((a) => (
-          <TextOutput key={a} label={a} value={hashes[a]} rows={1} />
+          <ValueOutput key={a} label={a} value={hashes[a]} />
         ))}
       </Stack>
     </ToolPage>
