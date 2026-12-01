@@ -12,7 +12,7 @@
     "new-tool": "node scripts/new-tool.mjs",
     "check-dist": "node scripts/check-dist.mjs",
     "verify": "npm run lint && npm test && npm run build && npm run check-dist",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/logo.svg"
+    "icons": "pwa-assets-generator"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
