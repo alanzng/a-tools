@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { SOURCES, buildBots } from './update-bot-ranges.mjs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SOURCES, buildBots, fetchJson } from './update-bot-ranges.mjs'
 
 const src = (bot: string) => ({ operator: 'Op', bot, urls: [`https://example.test/${bot}.json`] })
 const body = (creationTime: string, ...prefixes: Record<string, string>[]) => ({
@@ -48,12 +48,50 @@ describe('buildBots', () => {
   })
 
   it('rejects an empty list', () => {
-    expect(() => buildBots([{ source: src('A'), bodies: [body('2026-11-01T00:00:00')] }])).toThrow()
+    expect(() => buildBots([{ source: src('A'), bodies: [body('2026-11-01T00:00:00')] }])).toThrow(
+      'https://example.test/A.json',
+    )
   })
 
-  it.each(['1.2.3.4/33', '1.2.3/24', '::1/129', 'zz::/16', '1.2.3.4'])('rejects malformed CIDR %s', (cidr) => {
+  it.each(['1.2.3.4/33', '1.2.3/24', '::1/129', 'zz::/16', '1.2.3.4', 'fe80::1%eth0/64'])('rejects malformed CIDR %s', (cidr) => {
     const prefix = cidr.includes(':') ? { ipv6Prefix: cidr } : { ipv4Prefix: cidr }
-    expect(() => buildBots([{ source: src('A'), bodies: [body('2026-11-01T00:00:00', prefix)] }])).toThrow()
+    expect(() => buildBots([{ source: src('A'), bodies: [body('2026-11-01T00:00:00', prefix)] }])).toThrow(
+      'https://example.test/A.json',
+    )
+  })
+
+  it('rejects a bodies/urls count mismatch, naming the bot', () => {
+    const source = { operator: 'Op', bot: 'Mismatch', urls: ['https://example.test/m1.json', 'https://example.test/m2.json'] }
+    expect(() =>
+      buildBots([{ source, bodies: [body('2026-11-01T00:00:00', { ipv4Prefix: '1.2.3.0/24' })] }]),
+    ).toThrow('Mismatch')
+  })
+})
+
+describe('fetchJson', () => {
+  const URL_ = 'https://example.test/x.json'
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('names the URL when fetch rejects', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed', { cause: new Error('ENOTFOUND') })))
+    await expect(fetchJson(URL_)).rejects.toThrow(`${URL_}: ENOTFOUND`)
+  })
+
+  it('names the URL on a non-2xx response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no', { status: 503 })))
+    await expect(fetchJson(URL_)).rejects.toThrow(`${URL_}: HTTP 503`)
+  })
+
+  it('names the URL on a non-JSON body', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200 })))
+    await expect(fetchJson(URL_)).rejects.toThrow(`${URL_}: response is not JSON`)
+  })
+
+  it('returns parsed JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"a":1}', { status: 200 })))
+    await expect(fetchJson(URL_)).resolves.toEqual({ a: 1 })
   })
 })
 

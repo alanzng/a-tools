@@ -36,6 +36,7 @@ function validCidr(value, family) {
   const parts = value.split('/')
   if (parts.length !== 2) return false
   const [addr, len] = parts
+  if (addr.includes('%')) return false
   if (!/^\d+$/.test(len)) return false
   const n = Number(len)
   return family === 4 ? isIPv4(addr) && n <= 32 : isIPv6(addr) && n <= 128
@@ -48,8 +49,10 @@ export function buildBots(fetched) {
     const v4 = new Set()
     const v6 = new Set()
     let updated = ''
+    if (bodies.length !== source.urls.length)
+      throw new Error(`${source.bot}: expected ${source.urls.length} bodies, got ${bodies.length}`)
     bodies.forEach((body, i) => {
-      const url = source.urls[i] ?? source.urls[0]
+      const url = source.urls[i]
       const fail = (msg) => {
         throw new Error(`${url}: ${msg}`)
       }
@@ -76,8 +79,13 @@ export function buildBots(fetched) {
   return { updated, lists }
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url)
+export async function fetchJson(url) {
+  let res
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+  } catch (e) {
+    throw new Error(`${url}: ${e?.cause?.message ?? e?.message ?? e}`, { cause: e })
+  }
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
   const text = await res.text()
   try {

@@ -16,3 +16,4 @@ export interface BotsData {
 }
 export const SOURCES: BotSource[]
 export function buildBots(fetched: { source: BotSource; bodies: unknown[] }[]): BotsData
+export function fetchJson(url: string): Promise<unknown>
