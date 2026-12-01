@@ -18,7 +18,7 @@ describe('formatJson edge cases', () => {
     ['-01', 'Leading zeros are not allowed', 1, 3],
     ['nulls', 'Unexpected text after the JSON value', 1, 5],
     ['true false', 'Unexpected text after the JSON value', 1, 6],
-    ['﻿{}', 'Expected a value', 1, 1],
+    ['\uFEFF{}', 'Expected a value', 1, 1],
   ])('rejects %j with "%s" at %i:%i', (input, message, line, column) =>
     expect(formatJson(input, '2')).toEqual(err(message, { line, column })),
   )
