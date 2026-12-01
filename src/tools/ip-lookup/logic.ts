@@ -193,6 +193,20 @@ export function parseIp(text: string): Result<ParsedIp> {
   })
 }
 
+/** Numeric value of a plain address (no prefix length), or null if invalid. */
+export function addressValue(
+  address: string,
+): { version: 4 | 6; value: bigint } | null {
+  const t = address.trim()
+  const v4 = parseV4(t)
+  if (v4) {
+    return { version: 4, value: v4.reduce((acc, o) => acc * 256n + BigInt(o), 0n) }
+  }
+  const v6 = t.includes(':') ? parseV6(t) : null
+  if (!v6) return null
+  return { version: 6, value: v6.reduce((acc, g) => acc * 65536n + BigInt(g), 0n) }
+}
+
 export interface LookupRow {
   label: string
   value: string
