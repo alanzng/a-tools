@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { err, ok } from '@/kit'
-import { isLookupable, parseIp, transform, type IpKind } from './logic'
+import { isLookupable, parseIp, toLookupRows, transform, type IpKind } from './logic'
+import { GOOGLE } from './fixtures'
 
 describe('transform', () => {
   it('returns the input unchanged', () => {
@@ -122,5 +123,66 @@ describe('isLookupable', () => {
     const kinds: IpKind[] = ['public', 'private', 'loopback', 'link-local',
       'cgnat', 'multicast', 'documentation', 'unspecified', 'reserved']
     for (const k of kinds) expect(isLookupable(k)).toBe(k === 'public')
+  })
+})
+
+describe('toLookupRows', () => {
+  const BAD = 'Unexpected response from ipwho.is'
+  const rowsOf = (data: unknown) => {
+    const r = toLookupRows(data)
+    if (!r.ok) throw new Error('expected ok')
+    return r.value
+  }
+
+  it('maps a full response', () => {
+    const v = rowsOf(GOOGLE)
+    expect(v.ip).toBe('8.8.8.8')
+    expect(v.rows).toEqual([
+      { label: 'Location', value: 'San Jose, California, United States 🇺🇸' },
+      { label: 'Continent', value: 'North America' },
+      { label: 'Postal', value: '95025' },
+      { label: 'Coordinates', value: '37.3394, -121.8950' },
+      { label: 'Timezone', value: 'America/Los_Angeles (UTC-08:00)' },
+      { label: 'ISP', value: 'Google LLC' },
+      { label: 'Org', value: 'Google LLC' },
+      { label: 'ASN', value: 'AS15169' },
+      { label: 'Domain', value: 'google.com' },
+    ])
+  })
+
+  it('never exposes the flag image URL', () => {
+    for (const row of rowsOf(GOOGLE).rows) expect(row.value).not.toContain('http')
+  })
+
+  it('omits missing or empty fields', () => {
+    const noCity: Record<string, unknown> = { ...GOOGLE, postal: '', connection: {} }
+    delete noCity.city
+    const v = rowsOf(noCity)
+    const labels = v.rows.map((r) => r.label)
+    for (const l of ['Postal', 'ISP', 'Org', 'ASN', 'Domain']) {
+      expect(labels).not.toContain(l)
+    }
+    expect(v.rows[0]).toEqual({
+      label: 'Location',
+      value: 'California, United States 🇺🇸',
+    })
+  })
+
+  it('keeps non-ASCII names', () => {
+    const v = rowsOf({ ...GOOGLE, city: 'Hồ Chí Minh' })
+    expect(v.rows[0]?.value).toContain('Hồ Chí Minh')
+  })
+
+  it('reports a service failure', () => {
+    expect(toLookupRows({ success: false, message: 'Invalid IP address' })).toEqual(
+      err('Invalid IP address'),
+    )
+    expect(toLookupRows({ success: false })).toEqual(err(BAD))
+  })
+
+  it('rejects unexpected shapes', () => {
+    for (const bad of [null, [], 'x', { success: true }]) {
+      expect(toLookupRows(bad)).toEqual(err(BAD))
+    }
   })
 })

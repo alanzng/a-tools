@@ -194,3 +194,61 @@ export function parseIp(text: string): Result<ParsedIp> {
     lookupAddress: canonical,
   })
 }
+
+export interface LookupRow {
+  label: string
+  value: string
+}
+
+export interface LookupResult {
+  ip: string
+  rows: LookupRow[]
+}
+
+const UNEXPECTED = 'Unexpected response from ipwho.is'
+
+function obj(v: unknown): Record<string, unknown> | null {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null
+}
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : ''
+}
+
+/** Maps an ipwho.is response to display rows. Never exposes URLs. */
+export function toLookupRows(data: unknown): Result<LookupResult> {
+  const d = obj(data)
+  if (!d) return err(UNEXPECTED)
+  if (d.success === false) return err(str(d.message) || UNEXPECTED)
+  const ip = str(d.ip)
+  if (d.success !== true || !ip) return err(UNEXPECTED)
+
+  const rows: LookupRow[] = []
+  const add = (label: string, value: string) => {
+    if (value) rows.push({ label, value })
+  }
+
+  const emoji = str(obj(d.flag)?.emoji)
+  const place = [str(d.city), str(d.region), str(d.country)]
+    .filter(Boolean)
+    .join(', ')
+  add('Location', [place, emoji].filter(Boolean).join(' '))
+  add('Continent', str(d.continent))
+  add('Postal', str(d.postal))
+  if (typeof d.latitude === 'number' && typeof d.longitude === 'number') {
+    add('Coordinates', `${d.latitude.toFixed(4)}, ${d.longitude.toFixed(4)}`)
+  }
+  const tz = obj(d.timezone)
+  const tzId = str(tz?.id)
+  const utc = str(tz?.utc)
+  add('Timezone', tzId && utc ? `${tzId} (UTC${utc})` : tzId)
+  const conn = obj(d.connection)
+  add('ISP', str(conn?.isp))
+  add('Org', str(conn?.org))
+  if (typeof conn?.asn === 'number') add('ASN', `AS${conn.asn}`)
+  add('Domain', str(conn?.domain))
+
+  return ok({ ip, rows })
+}
