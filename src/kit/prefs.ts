@@ -3,7 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 const PREFIX = 'a-tools:'
 
 interface Store {
-  raw: string | null
+  raw: string | null | undefined
   value: unknown
   hasValue: boolean
   /** Used only while storage access throws. Dropped when the last subscriber leaves. */
@@ -35,7 +35,15 @@ function snapshot<T>(key: string, initial: T, isValid?: (v: unknown) => v is T):
   const s = getStore(key)
   if (s.memory) return s.memory.value as T
   const raw = readRaw(key)
-  if (raw === undefined) return (s.hasValue ? s.value : initial) as T
+  if (raw === undefined) {
+    // Storage unavailable: cache `initial` so the snapshot stays referentially stable.
+    if (!s.hasValue) {
+      s.raw = undefined
+      s.value = initial
+      s.hasValue = true
+    }
+    return s.value as T
+  }
   if (s.hasValue && s.raw === raw) return s.value as T
   let value: T = initial
   if (raw !== null) {

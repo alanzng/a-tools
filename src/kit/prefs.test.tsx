@@ -52,4 +52,69 @@ describe('prefs', () => {
     act(() => h.result.current.setTheme('light'))
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
+
+  it('does not loop with an object initial when storage reads throw', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
+    const h = renderHook(() => usePref('k', { a: 1 }))
+    expect(h.result.current[0]).toEqual({ a: 1 })
+  })
+  it('picks up external localStorage changes and clear() on the next snapshot', () => {
+    const h = renderHook(() => usePref('k', 1))
+    expect(h.result.current[0]).toBe(1)
+    localStorage.setItem('a-tools:k', '7')
+    h.rerender()
+    expect(h.result.current[0]).toBe(7)
+    localStorage.clear()
+    h.rerender()
+    expect(h.result.current[0]).toBe(1)
+  })
+  it('drops the in-memory value on unmount after a failed write', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    const a = renderHook(() => usePref('k', 1))
+    act(() => a.result.current[1](2))
+    expect(a.result.current[0]).toBe(2)
+    a.unmount()
+    spy.mockRestore()
+    expect(renderHook(() => usePref('k', 1)).result.current[0]).toBe(1)
+  })
+  it('restores storage as the source after a successful write following a failure', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    const h = renderHook(() => usePref('k', 1))
+    act(() => h.result.current[1](2))
+    spy.mockRestore()
+    act(() => h.result.current[1](3))
+    expect(localStorage.getItem('a-tools:k')).toBe('3')
+    expect(h.result.current[0]).toBe(3)
+  })
+  it('follows matchMedia changes when theme is "system"', () => {
+    const original = window.matchMedia
+    let matches = false
+    const listeners = new Set<() => void>()
+    window.matchMedia = ((query: string) => ({
+      get matches() {
+        return matches
+      },
+      media: query,
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    })) as unknown as typeof window.matchMedia
+    try {
+      renderHook(() => useTheme())
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+      matches = true
+      act(() => listeners.forEach((l) => l()))
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+      matches = false
+      act(() => listeners.forEach((l) => l()))
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+    } finally {
+      window.matchMedia = original
+    }
+  })
 })
