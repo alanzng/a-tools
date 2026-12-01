@@ -95,3 +95,17 @@ Next 5 runs     UTC                       Local
 - The exact wording of descriptions, as long as it's correct and consistent for common shapes: every N minutes, at HH:MM, ranges and lists of days and months. Odd combinations can fall back to a field-by-field sentence.
 - Table markup and responsive layout within the kit's style.
 - How the next-run search jumps forward (field-wise skipping is preferred to a minute-by-minute scan, but any approach that is fast for the 8-year horizon is fine).
+
+## Addendum (2026-12-01): syntax hint
+
+The owner asked for a hint that helps people *write* an expression. The tool still only checks expressions; it does not build them.
+
+- **What:** a collapsible "Syntax" hint directly under the input, closed by default. Its open/closed state is saved with `useToolOption(slug, 'syntaxOpen', false)`.
+- **Contents:**
+  - field order and ranges: `minute 0-59`, `hour 0-23`, `day of month 1-31`, `month 1-12 or JAN-DEC`, `day of week 0-7 or SUN-SAT (0 and 7 = Sunday)`;
+  - the operators `*` (any value), `,` (list, `1,15`), `-` (range, `1-5`), `/` (step, `*/15`);
+  - the shortcuts `@yearly @monthly @weekly @daily @hourly`;
+  - 4 clickable examples: `*/15 * * * *`, `0 9 * * 1-5`, `0 0 1 * *`, `30 2 * * 0`.
+- **Behaviour:** clicking an example replaces the input with that expression, and the page updates as usual. Each example's caption is produced by `describeCron`, so captions cannot disagree with the rest of the page.
+- **Approach (my call):** a native `<details>`/`<summary>` element. It's accessible and needs no new kit component. A placeholder-only hint was rejected as too thin. An always-open panel was rejected because it pushes the results down.
+- Tokens only, nothing outside `src/tools/cron-checker/`.

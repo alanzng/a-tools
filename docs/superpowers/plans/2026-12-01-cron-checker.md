@@ -325,3 +325,29 @@
   - switching UTC/Local changes the runs for an expression like `0 3 * * *`.
 
 - [ ] **Step 7: Commit.** `git add src/tools/cron-checker && git commit -m "feat(cron-checker): tool page with description, fields and next runs"`
+
+---
+
+### Task 5: Syntax hint (spec addendum)
+
+**Files:**
+- Create: `src/tools/cron-checker/SyntaxHint.tsx`
+- Modify: `src/tools/cron-checker/Tool.tsx`, `src/tools/cron-checker/Tool.test.tsx`
+
+**Interfaces:**
+- Consumes: `parseCron` (parse.ts), `describeCron` (describe.ts), `useToolOption` from `@/kit`.
+- Produces: `export const EXAMPLES = ['*/15 * * * *', '0 9 * * 1-5', '0 0 1 * *', '30 2 * * 0'] as const` and `export function SyntaxHint({ onPick }: { onPick(expression: string): void })` in `SyntaxHint.tsx`.
+
+- [ ] **Step 1: Write the failing tests in `Tool.test.tsx`.**
+  - `getByText('Syntax')` is present. The `<details>` element (`closest('details')`) is not `open` by default.
+  - After clicking `Syntax`, the details element is `open`, and it is still open after unmount and a fresh render (persisted).
+  - Once open, there's a button named `Use 0 9 * * 1-5` (accessible name). Clicking it sets the input `.value` to `'0 9 * * 1-5'`. The Description has the value `'At 09:00, Monday through Friday (UTC)'`.
+  - Each example's caption equals `describeCron` of that example (check one: `getByText('Every 15 minutes')` is inside the hint).
+  - The hint shows the text `0 and 7 = Sunday`, `*/15`, and `@daily`.
+- [ ] **Step 2: Run `npx vitest run src/tools/cron-checker/Tool.test.tsx`.** Expected: FAIL.
+- [ ] **Step 3: Implement `SyntaxHint.tsx` and place it directly under the `TextInput` in `Tool.tsx`.**
+  - Use `<details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>` with `<summary>Syntax</summary>`. The option is `useToolOption(tool.slug, 'syntaxOpen', false)`. `tool` comes from `./index`.
+  - Inside: a compact grid of the five fields with their ranges, an operator list, and a shortcuts line, with copy as in the spec addendum. Then the examples as kit `Button`s (`variant` ghost or outline, `aria-label={'Use ' + expr}`), each showing the expression in mono and its `describeCron` caption in `text-muted-foreground`.
+  - `onPick` calls the tool's `setInput`. Tokens only, matching the dense terminal look.
+- [ ] **Step 4: Run the same command, then `npm run verify`.** Expected: PASS; verify exits 0.
+- [ ] **Step 5: Commit.** `git add src/tools/cron-checker && git commit -m "feat(cron-checker): collapsible syntax hint with clickable examples"`
