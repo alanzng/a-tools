@@ -1,4 +1,4 @@
-import { err, ok, type Result } from '@/kit'
+import { err, formatJson, ok, type Result } from '@/kit'
 
 export interface DecodedJwt {
   header: unknown
@@ -34,14 +34,24 @@ function decodeBase64Url(part: string): string | null {
   }
 }
 
-function decodePart(part: string, name: 'header' | 'payload'): Result<unknown> {
+interface DecodedPart {
+  /** The parsed value, used for validation and time claims. */
+  value: unknown
+  /** The JSON re-indented token by token, so numbers keep every digit as written. */
+  json: string
+}
+
+function decodePart(part: string, name: 'header' | 'payload'): Result<DecodedPart> {
   const text = decodeBase64Url(part)
   if (text === null) return err(`The ${name} is not valid Base64URL text.`)
+  let value: unknown
   try {
-    return ok(JSON.parse(text) as unknown)
+    value = JSON.parse(text)
   } catch {
     return err(`The ${name} is not valid JSON.`)
   }
+  const json = formatJson(text, '2')
+  return json.ok ? ok({ value, json: json.value }) : json
 }
 
 export function decodeJwt(token: string): Result<DecodedJwt> {
@@ -55,10 +65,10 @@ export function decodeJwt(token: string): Result<DecodedJwt> {
   const payload = decodePart(p, 'payload')
   if (!payload.ok) return payload
   return ok({
-    header: header.value,
-    payload: payload.value,
-    headerJson: JSON.stringify(header.value, null, 2),
-    payloadJson: JSON.stringify(payload.value, null, 2),
+    header: header.value.value,
+    payload: payload.value.value,
+    headerJson: header.value.json,
+    payloadJson: payload.value.json,
     signature,
   })
 }

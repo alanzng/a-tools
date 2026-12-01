@@ -21,13 +21,25 @@ describe('decodeJwt', () => {
     (input) => expect(decodeJwt(input).ok).toBe(true),
   )
 
-  it('decodes non-ASCII payload text as UTF-8', () => {
-    const p = btoa(String.fromCharCode(...new TextEncoder().encode('{"name":"Nguyễn 🚀"}')))
+  const base64Url = (text: string) =>
+    btoa(String.fromCharCode(...new TextEncoder().encode(text)))
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '')
-    const r = decodeJwt(`eyJhbGciOiJub25lIn0.${p}.`)
+
+  it('decodes non-ASCII payload text as UTF-8', () => {
+    const r = decodeJwt(`eyJhbGciOiJub25lIn0.${base64Url('{"name":"Nguyễn 🚀"}')}.`)
     expect(r.ok && r.value.payload).toEqual({ name: 'Nguyễn 🚀' })
+  })
+
+  it('shows numbers exactly as written in the token', () => {
+    const r = decodeJwt(
+      `eyJhbGciOiJub25lIn0.${base64Url('{"uid":9007199254740993,"big":12345678901234567890,"amount":1.10}')}.`,
+    )
+    if (!r.ok) throw new Error(r.error.message)
+    expect(r.value.payloadJson).toBe(
+      '{\n  "uid": 9007199254740993,\n  "big": 12345678901234567890,\n  "amount": 1.10\n}',
+    )
   })
 
   it.each([
