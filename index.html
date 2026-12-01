@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Nice tools for developers with great UX." />
+    <meta name="theme-color" content="#0d1117" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <title>a-tools</title>
+    <script>
+      // Apply the stored theme before first paint, so dark mode does not flash light.
+      // Mirrors useTheme in src/kit/prefs.ts: key 'a-tools:theme', JSON "light" | "dark" | "system".
+      // Anything missing, corrupt or unknown means dark.
+      (function () {
+        var theme = 'dark'
+        try {
+          theme = JSON.parse(localStorage.getItem('a-tools:theme'))
+        } catch (e) {}
+        var dark = theme !== 'light' && theme !== 'system'
+        try {
+          if (theme === 'system') dark = matchMedia('(prefers-color-scheme: dark)').matches
+        } catch (e) {}
+        if (dark) document.documentElement.classList.add('dark')
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

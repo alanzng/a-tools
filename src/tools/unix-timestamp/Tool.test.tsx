@@ -1,0 +1,38 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import Tool from './Tool'
+
+describe('Unix timestamp converter', () => {
+  it('converts a timestamp and says which unit it assumed', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Timestamp'), '1796121000')
+    expect(screen.getByLabelText('ISO 8601')).toHaveValue('2026-12-01T10:30:00.000Z')
+    expect(screen.getByText('Read as seconds')).toBeInTheDocument()
+  })
+
+  it('fills the current time with Now', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.click(screen.getByRole('button', { name: 'Now' }))
+    expect(Number((screen.getByLabelText('Timestamp') as HTMLTextAreaElement).value)).toBeCloseTo(Date.now() / 1000, -1)
+  })
+
+  it('converts a date to a timestamp and flags bad input inline', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Date'), '2026-12-01T10:30:00Z')
+    expect(screen.getByLabelText('Seconds')).toHaveValue('1796121000')
+    await user.type(screen.getByLabelText('Date'), 'x')
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByLabelText('Seconds')).toHaveValue('')
+  })
+
+  it('shows blank outputs and no error for blank inputs', () => {
+    render(<Tool />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('ISO 8601')).toHaveValue('')
+    expect(screen.getByLabelText('Milliseconds')).toHaveValue('')
+  })
+})
