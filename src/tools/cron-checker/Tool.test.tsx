@@ -66,6 +66,54 @@ describe('Cron checker', () => {
     })
   })
 
+  describe('syntax hint', () => {
+    const openHint = async (user: ReturnType<typeof userEvent.setup>) => {
+      const summary = screen.getByText('Syntax')
+      await user.click(summary)
+      const details = summary.closest('details') as HTMLDetailsElement
+      if (!details.open) {
+        // jsdom does not toggle <details> on summary click
+        details.open = true
+        fireEvent(details, new Event('toggle'))
+      }
+      return details
+    }
+
+    it('is closed by default', () => {
+      render(<Tool />)
+      expect(screen.getByText('Syntax').closest('details')).not.toHaveAttribute('open')
+    })
+
+    it('opens and remembers it', async () => {
+      const user = userEvent.setup()
+      const first = render(<Tool />)
+      const details = await openHint(user)
+      expect(details).toHaveAttribute('open')
+      first.unmount()
+      render(<Tool />)
+      expect(screen.getByText('Syntax').closest('details')).toHaveAttribute('open')
+    })
+
+    it('fills the input from an example', async () => {
+      const user = userEvent.setup()
+      render(<Tool />)
+      await openHint(user)
+      await user.click(screen.getByRole('button', { name: 'Use 0 9 * * 1-5' }))
+      expect((screen.getByLabelText('Cron expression') as HTMLTextAreaElement).value).toBe('0 9 * * 1-5')
+      expect(screen.getByLabelText('Description')).toHaveValue('At 09:00, Monday through Friday (UTC)')
+    })
+
+    it('captions examples with describeCron and shows the syntax', async () => {
+      const user = userEvent.setup()
+      render(<Tool />)
+      const details = await openHint(user)
+      expect(within(details).getByText('Every 15 minutes')).toBeInTheDocument()
+      expect(within(details).getByText(/0 and 7 = Sunday/)).toBeInTheDocument()
+      expect(within(details).getByText('*/15')).toBeInTheDocument()
+      expect(within(details).getByText(/@daily/)).toBeInTheDocument()
+    })
+  })
+
   it('focuses the input on render', () => {
     render(<Tool />)
     expect(screen.getByLabelText('Cron expression')).toHaveFocus()

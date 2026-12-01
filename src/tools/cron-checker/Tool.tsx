@@ -4,6 +4,7 @@ import { describeCron, describeFields } from './describe'
 import tool from './index'
 import { parseCron } from './parse'
 import { formatRun, nextRuns } from './runs'
+import { SyntaxHint } from './SyntaxHint'
 
 const ZONE_OPTIONS = [
   { value: 'utc' as const, label: 'UTC' },
@@ -56,6 +57,7 @@ export default function Tool() {
             placeholder="0 3 * * 1-5"
             error={error}
           />
+          <SyntaxHint onPick={(expression) => { setNow(new Date()); setInput(expression) }} />
           <OptionSelect label="Schedule runs in" value={zone} onChange={setZone} options={ZONE_OPTIONS} />
           <TextOutput label="Description" value={schedule && !error ? `${describeCron(schedule)} (${zone === 'utc' ? 'UTC' : 'local time'})` : ''} rows={1} />
           {schedule && dates ? (
