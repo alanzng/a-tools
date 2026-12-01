@@ -1,0 +1,59 @@
+import { expect, it } from 'vitest'
+import { ok } from '@/kit'
+import { formatJson } from './logic'
+
+const src = '{"a":[1,2,{"b":null}],"c":"x","d":{},"e":[]}'
+it('formats with 2 spaces', () =>
+  expect(formatJson(src, '2')).toEqual(
+    ok(
+      '{\n  "a": [\n    1,\n    2,\n    {\n      "b": null\n    }\n  ],\n  "c": "x",\n  "d": {},\n  "e": []\n}',
+    ),
+  ))
+it('formats with 4 spaces and with tabs', () => {
+  expect(formatJson('{"a":1}', '4')).toEqual(ok('{\n    "a": 1\n}'))
+  expect(formatJson('{"a":1}', 'tab')).toEqual(ok('{\n\t"a": 1\n}'))
+})
+it('minifies', () =>
+  expect(formatJson('{ "a" : [ 1 , 2 ] ,\n "b" : "x y" }', 'minify')).toEqual(
+    ok('{"a":[1,2],"b":"x y"}'),
+  ))
+it('accepts any top-level value', () => {
+  for (const v of ['1', '"s"', 'true', 'null', '[]']) expect(formatJson(v, '2')).toEqual(ok(v))
+})
+it('returns empty output for blank input', () => expect(formatJson('  \n ', '2')).toEqual(ok('')))
+it('never alters number digits', () =>
+  expect(
+    formatJson('{"id":12345678901234567890,"x":0.1000000000000000055,"e":1E400,"z":-0}', 'minify'),
+  ).toEqual(ok('{"id":12345678901234567890,"x":0.1000000000000000055,"e":1E400,"z":-0}')))
+it('keeps string escapes and duplicate keys exactly as written', () =>
+  expect(formatJson('{"a":"\\u00e9\\n\\/","a":"🚀"}', 'minify')).toEqual(
+    ok('{"a":"\\u00e9\\n\\/","a":"🚀"}'),
+  ))
+it.each([
+  ['{"a": }', 1, 7],
+  ['{"a":1,}', 1, 8],
+  ['[1,2', 1, 5],
+  ['{\n  "a": 1\n  "b": 2\n}', 3, 3],
+  ["{'a':1}", 1, 2],
+  ['{"a":01}', 1, 7],
+  ['{"a":1} x', 1, 9],
+  ['"tab\there"', 1, 5],
+  ['// c\n{}', 1, 1],
+  ['[NaN]', 1, 2],
+])('reports the position of the error in %j', (input, line, column) => {
+  const r = formatJson(input, '2')
+  expect(r.ok).toBe(false)
+  if (!r.ok) {
+    expect(r.error.message.length).toBeGreaterThan(0)
+    expect(r.error).toMatchObject({ line, column })
+  }
+})
+it('handles deep nesting without overflowing the stack', () => {
+  const deep = '['.repeat(20000) + ']'.repeat(20000)
+  expect(formatJson(deep, 'minify')).toEqual(ok(deep))
+})
+it('reports an error instead of throwing when indentation would make the output too large', () => {
+  const r = formatJson('['.repeat(20000) + ']'.repeat(20000), '2')
+  expect(r.ok).toBe(false)
+  if (!r.ok) expect(r.error.message).toMatch(/too large/)
+})
