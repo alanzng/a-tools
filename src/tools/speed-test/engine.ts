@@ -204,6 +204,8 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
       }
       headersAt = now()
       lastAt = headersAt
+      // 0-byte latency responses expose no cf-meta-colo; real downloads and uploads do.
+      result.colo ??= res.headers.get('cf-meta-colo')
       const window: { t: number; bytes: number }[] = [{ t: headersAt, bytes: 0 }]
       const reader = res.body.getReader()
       for (;;) {
@@ -258,7 +260,10 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
       const t1 = now()
       await res.arrayBuffer()
       if (!res.ok) throw new HttpError()
-      const ms = t1 - t0 - (parseServerTiming(res.headers.get('server-timing')) ?? 0)
+      result.colo ??= res.headers.get('cf-meta-colo')
+      // Wall clock only: __up's server-timing dur covers receiving the body, so subtracting it
+      // would remove most of the transfer and inflate the speed.
+      const ms = t1 - t0
       const s = speedMbps(size, ms)
       if (s !== null && ms >= PLAN.minSampleMs) speeds.push(s)
       report('upload', s)

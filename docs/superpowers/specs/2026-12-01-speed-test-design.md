@@ -65,7 +65,7 @@ The approach is modelled loosely on Cloudflare's own open-source test (`@cloudfl
 - The first sample is dropped (it pays for connection setup).
 - **Latency** is the median of the remaining samples.
 - **Jitter** is the mean absolute difference between consecutive samples.
-- The `cf-meta-colo` header of the first response supplies **Server**.
+- **Server** comes from the `cf-meta-colo` header of the first download or upload response that has it. 0-byte latency responses don't expose it: they send `colo`, which the browser can't read. (Found in the owner's first browser run, 2026-12-02.)
 
 **Download**
 
@@ -81,7 +81,7 @@ The approach is modelled loosely on Cloudflare's own open-source test (`@cloudfl
 - It works like download, using `POST /__up` with sizes 100 kB, 1 MB, 10 MB, 25 MB, 50 MB.
 - The body is a buffer of zeros, created once per size. It isn't random, because nothing sensitive is in it and the test doesn't need it random.
 - The phase stops at ~10 s or ~100 MB.
-- The timing is the wall-clock time of the request minus the server's `dur`. Resource Timing is less reliable for uploads. The result is the 90th percentile, as for download.
+- The timing is the plain wall-clock time of the request. Don't subtract the server's `dur`: for `__up` it covers receiving the body (a 5 MB probe reported 591 ms of a 708 ms total), so subtracting it inflated uploads several-fold. Resource Timing is less reliable for uploads. The result is the 90th percentile, as for download.
 - The live number updates per finished request. `fetch` gives no upload progress, which is acceptable.
 
 **Data used** is the sum of the bytes actually transferred in both directions.

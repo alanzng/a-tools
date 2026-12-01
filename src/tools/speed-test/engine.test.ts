@@ -23,10 +23,13 @@ function fakeNet(o: NetOptions) {
   const calls: { url: string; init: RequestInit | undefined }[] = []
   const counts: Record<Kind, number> = { latency: 0, down: 0, up: 0 }
   const ctl = new AbortController()
+  // Mirrors the real service (probed 2026-12-02): 0-byte responses carry no readable
+  // cf-meta-colo, and __up's worker dur covers receiving the whole body.
   const headers = {
     'cf-meta-colo': 'SIN',
     'server-timing': 'cfSpeedWorker;dur=2',
   }
+  const latencyHeaders = { 'server-timing': 'cfSpeedWorker;dur=2' }
 
   const fetchFake = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input)
@@ -46,8 +49,10 @@ function fakeNet(o: NetOptions) {
       if (typeof fault === 'number') return resolve(new Response('', { status: fault, headers }))
       if (kind === 'up') {
         const size = (init?.body as Uint8Array).byteLength
-        t += (size * 8) / (o.upMbps * 1e3)
-        return resolve(new Response('', { status: 200, headers }))
+        const receiveMs = (size * 8) / (o.upMbps * 1e3)
+        t += receiveMs
+        const upHeaders = { ...headers, 'server-timing': `cfSpeedWorker;dur=${receiveMs}` }
+        return resolve(new Response('', { status: 200, headers: upHeaders }))
       }
       let left = bytes
       const body = new ReadableStream<Uint8Array>(
@@ -62,7 +67,9 @@ function fakeNet(o: NetOptions) {
         },
         { highWaterMark: 0 },
       ) // pull only on read, so time advances as the engine reads
-      resolve(new Response(body, { status: 200, headers }))
+      resolve(
+        new Response(body, { status: 200, headers: kind === 'latency' ? latencyHeaders : headers }),
+      )
     })
   }
 
@@ -277,7 +284,9 @@ describe('runSpeedTest', () => {
       upMbps: 20,
       rttMs: 12,
       timing: (url) =>
-        url.includes('bytes=0&') ? { requestStart: 100, responseStart: 105, responseEnd: 105 } : null,
+        url.includes('bytes=0&')
+          ? { requestStart: 100, responseStart: 105, responseEnd: 105 }
+          : null,
     })
     const { result } = await runSpeedTest(deps)
     // Resource Timing TTFB 5 ms − server dur 2 ms = 3 ms; wall clock would give 12 − 2 = 10 ms.
@@ -296,7 +305,8 @@ describe('runSpeedTest', () => {
     })
     await runSpeedTest(net.deps)
     expect(times.length).toBeGreaterThan(10)
-    for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(100)
+    for (let i = 1; i < times.length; i++)
+      expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(100)
   })
 
   it('a stalled phase reports timed out', async () => {
