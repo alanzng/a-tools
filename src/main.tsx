@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { registerSW } from 'virtual:pwa-register'
 import { appRoutes } from '@/app/routes'
 import { registry } from '@/registry'
 import './index.css'
@@ -14,3 +15,6 @@ createRoot(document.getElementById('root')!).render(
     <RouterProvider router={router} />
   </StrictMode>,
 )
+
+// Offline support: the service worker precaches the shell and every tool chunk.
+if (import.meta.env.PROD) registerSW({ immediate: true })
