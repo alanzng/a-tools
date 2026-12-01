@@ -65,7 +65,13 @@ function subscribe(key: string, listener: () => void): () => void {
   s.listeners.add(listener)
   return () => {
     s.listeners.delete(listener)
-    if (s.listeners.size === 0) s.memory = null
+    if (s.listeners.size === 0) {
+      // Nobody is watching: drop everything cached so a later mount starts from storage.
+      s.memory = null
+      s.hasValue = false
+      s.value = undefined
+      s.raw = null
+    }
   }
 }
 
