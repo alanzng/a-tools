@@ -75,7 +75,7 @@ export function nextRuns(schedule: CronSchedule, from: Date, count: number, time
     const found: Date[] = []
     const start = wallParts(fromMs, timeZone)
     const { minute, hour, dayOfMonth, month, dayOfWeek } = schedule
-    const orDays = !dayOfMonth.source.startsWith('*') && !dayOfWeek.source.startsWith('*')
+    const orDays = !dayOfMonth.star && !dayOfWeek.star
     const days = HORIZON_YEARS * 366
     const day0 = Date.UTC(start.year, start.month - 1, start.day)
 
