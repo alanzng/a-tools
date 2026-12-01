@@ -1,0 +1,214 @@
+import { useState } from 'react'
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Star } from 'lucide-react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  CopyButton,
+  OptionNumber,
+  OptionSelect,
+  OptionToggle,
+  Panels,
+  Stack,
+  TextInput,
+  TextOutput,
+  ToolPage,
+  type ToolDescriptor,
+} from '@/kit'
+
+const fixtureTool: ToolDescriptor = {
+  slug: 'fixture',
+  name: 'Fixture',
+  description: 'A fixture tool',
+  category: 'encoding',
+  keywords: [],
+  icon: Star,
+  component: async () => ({ default: () => null }),
+}
+
+describe('kit components', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('ToolPage shows the tool and toggles its favourite state', async () => {
+    const user = userEvent.setup()
+    render(
+      <ToolPage tool={fixtureTool}>
+        <p>body</p>
+      </ToolPage>,
+    )
+    expect(screen.getByRole('heading', { name: 'Fixture' })).toBeInTheDocument()
+    expect(screen.getByText('A fixture tool')).toBeInTheDocument()
+    expect(document.title).toBe('Fixture · a-tools')
+    await user.click(screen.getByRole('button', { name: 'Add to favourites' }))
+    expect(screen.getByRole('button', { name: 'Remove from favourites' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(localStorage.getItem('a-tools:favourites')).toBe('["fixture"]')
+  })
+
+  it('TextInput reports typing, clears, and focuses when asked', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<TextInput label="Token" value="abc" onChange={onChange} autoFocus />)
+    expect(screen.getByLabelText('Token')).toHaveFocus()
+    await user.type(screen.getByLabelText('Token'), 'd')
+    expect(onChange).toHaveBeenCalledWith('abcd')
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(onChange).toHaveBeenCalledWith('')
+  })
+
+  it('TextInput pastes from the clipboard', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<TextInput label="Token" value="" onChange={onChange} />)
+    await navigator.clipboard.writeText('pasted')
+    await user.click(screen.getByRole('button', { name: 'Paste' }))
+    expect(onChange).toHaveBeenCalledWith('pasted')
+  })
+
+  it('TextInput ignores a denied paste', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<TextInput label="Token" value="" onChange={onChange} />)
+    vi.spyOn(navigator.clipboard, 'readText').mockRejectedValue(new Error('denied'))
+    await user.click(screen.getByRole('button', { name: 'Paste' }))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('TextInput shows an error with its position', () => {
+    render(
+      <TextInput
+        label="JSON"
+        value="{"
+        onChange={() => {}}
+        error={{ message: 'Unexpected end', line: 1, column: 2 }}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Line 1, column 2: Unexpected end')
+  })
+
+  it('ErrorNote shows only the message without a position', () => {
+    render(<TextInput label="JSON" value="" onChange={() => {}} error={{ message: 'Bad' }} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Bad$/)
+  })
+
+  it('TextOutput is a labelled read-only area with a copy button', async () => {
+    const user = userEvent.setup()
+    render(<TextOutput label="Result" value="out" />)
+    const area = screen.getByLabelText('Result')
+    expect(area).toHaveAttribute('readonly')
+    expect(area).toHaveValue('out')
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('out')
+  })
+
+  it('Panels and Stack render their children', () => {
+    render(
+      <Panels>
+        <Stack>
+          <p>one</p>
+          <p>two</p>
+        </Stack>
+      </Panels>,
+    )
+    expect(screen.getByText('one')).toBeInTheDocument()
+    expect(screen.getByText('two')).toBeInTheDocument()
+  })
+
+  it('CopyButton copies and confirms', async () => {
+    const user = userEvent.setup()
+    render(<CopyButton value="hello" />)
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('hello')
+    expect(screen.getByRole('button')).toHaveTextContent('Copied')
+  })
+
+  it('CopyButton reports failure without throwing when the clipboard is unavailable', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+    render(<CopyButton value="hello" />)
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await screen.findByText('Copy failed')).toBeInTheDocument()
+  })
+
+  it('CopyButton reverts to its label after 1.5 seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      render(<CopyButton value="hello" />)
+      await user.click(screen.getByRole('button', { name: 'Copy' }))
+      expect(await screen.findByText('Copied')).toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1600)
+      })
+      expect(screen.getByRole('button')).toHaveTextContent('Copy')
+      expect(screen.getByRole('button')).not.toHaveTextContent('Copied')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('CopyButton is disabled with nothing to copy', () => {
+    render(<CopyButton value="" />)
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeDisabled()
+  })
+
+  it('OptionToggle reports the new state', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<OptionToggle label="Pretty" checked={false} onChange={onChange} />)
+    await user.click(screen.getByRole('switch', { name: 'Pretty' }))
+    expect(onChange).toHaveBeenCalledWith(true)
+  })
+
+  it('OptionNumber clamps to its range', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<OptionNumber label="Count" value={5} onChange={onChange} min={1} max={100} />)
+    await user.clear(screen.getByLabelText('Count'))
+    await user.type(screen.getByLabelText('Count'), '500')
+    expect(onChange).toHaveBeenLastCalledWith(100)
+  })
+
+  it('OptionNumber falls back to min for empty input', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<OptionNumber label="Count" value={5} onChange={onChange} min={1} max={100} />)
+    await user.clear(screen.getByLabelText('Count'))
+    expect(onChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('OptionNumber lets a cleared field accept a fresh number', async () => {
+    const user = userEvent.setup()
+    function Harness() {
+      const [n, setN] = useState(10)
+      return <OptionNumber label="Count" value={n} onChange={setN} min={1} max={100} />
+    }
+    render(<Harness />)
+    await user.clear(screen.getByLabelText('Count'))
+    await user.type(screen.getByLabelText('Count'), '3')
+    expect(screen.getByLabelText('Count')).toHaveValue('3')
+  })
+
+  it('OptionSelect reports the chosen option', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <OptionSelect
+        label="Mode"
+        value="encode"
+        onChange={onChange}
+        options={[
+          { value: 'encode', label: 'Encode' },
+          { value: 'decode', label: 'Decode' },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: 'Encode' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Decode' }))
+    expect(onChange).toHaveBeenCalledWith('decode')
+  })
+})

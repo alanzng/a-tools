@@ -1,0 +1,34 @@
+import { useId } from 'react'
+import { Textarea } from '@/components/ui/textarea'
+import { CopyButton } from './CopyButton'
+
+export function TextOutput({
+  label,
+  value,
+  rows = 10,
+}: {
+  label: string
+  value: string
+  rows?: number
+}) {
+  const id = useId()
+  return (
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-3 py-1.5">
+        <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
+          {label}
+        </label>
+        <CopyButton value={value} />
+      </div>
+      <Textarea
+        id={id}
+        value={value}
+        readOnly
+        rows={rows}
+        spellCheck={false}
+        autoComplete="off"
+        className="field-sizing-fixed resize-y rounded-none border-0 bg-transparent font-mono text-sm focus-visible:ring-0 dark:bg-transparent"
+      />
+    </div>
+  )
+}
