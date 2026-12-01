@@ -2,6 +2,8 @@
 
 Nice tools for developers with great UX.
 
+**Use it:** https://alanzng.github.io/a-tools/
+
 a-tools is a personal toolbox of small developer utilities (JWT decoder, Base64, URL encode/decode, JSON formatter, hash generator, UUID generator, Unix timestamp converter). It is a static single-page app: everything runs in the browser, it works offline once loaded, and it can be installed as an app window (PWA).
 
 Stack: React, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui, React Router, vite-plugin-pwa, Vitest.
@@ -60,3 +62,11 @@ A_TOOLS_BASE=/a-tools/ npm run check-dist
 ```
 
 This one setting drives the Vite `base`, the router basename, and the PWA manifest's `start_url` and `scope`, as well as the service worker's navigation fallback.
+
+## Deployment
+
+The live site is **https://alanzng.github.io/a-tools/**.
+
+`.github/workflows/deploy.yml` publishes it on every push to `main`. You can also run it by hand from the Actions tab. It builds with `A_TOOLS_BASE=/<repo-name>/` and runs `npm run verify`. It also copies `index.html` to `404.html`, because GitHub Pages has no fallback for single-page apps. The copy lets a first visit to a deep link, such as `/a-tools/tools/jwt-decoder`, load the app.
+
+One-time setup: in the repository's Settings → Pages, set **Source** to **GitHub Actions**.
