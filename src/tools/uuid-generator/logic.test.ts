@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { clampCount, generateUuids } from './logic'
 
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -10,6 +10,16 @@ describe('generateUuids', () => {
     expect(ids).toHaveLength(50)
     expect(new Set(ids).size).toBe(50)
     for (const id of ids) expect(id).toMatch(V4)
+  })
+
+  it('generates v4 UUIDs without crypto.randomUUID, which only secure origins have', () => {
+    const { getRandomValues } = crypto
+    vi.stubGlobal('crypto', { getRandomValues: getRandomValues.bind(crypto) })
+    try {
+      for (const id of generateUuids('v4', 20)) expect(id).toMatch(V4)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('generates v7 UUIDs that start with the timestamp', () => {

@@ -12,6 +12,15 @@ function formatBytes(b: Uint8Array): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
+// Built from getRandomValues, not crypto.randomUUID, which exists only on secure origins (HTTPS or localhost).
+function uuidV4(): string {
+  const b = new Uint8Array(16)
+  crypto.getRandomValues(b)
+  b[6] = (b[6]! & 0x0f) | 0x40 // version 0100
+  b[8] = (b[8]! & 0x3f) | 0x80 // variant 10
+  return formatBytes(b)
+}
+
 function uuidV7(nowMs: number): string {
   const b = new Uint8Array(16)
   crypto.getRandomValues(b)
@@ -28,5 +37,5 @@ function uuidV7(nowMs: number): string {
 
 export function generateUuids(version: UuidVersion, count: number, nowMs: number = Date.now()): string[] {
   const n = clampCount(count)
-  return Array.from({ length: n }, () => (version === 'v7' ? uuidV7(nowMs) : crypto.randomUUID()))
+  return Array.from({ length: n }, () => (version === 'v7' ? uuidV7(nowMs) : uuidV4()))
 }

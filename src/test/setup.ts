@@ -36,9 +36,3 @@ if (typeof window !== 'undefined') {
 if (!globalThis.crypto?.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true })
 }
-if (typeof globalThis.crypto.randomUUID !== 'function') {
-  Object.defineProperty(globalThis.crypto, 'randomUUID', {
-    value: () => webcrypto.randomUUID(),
-    configurable: true,
-  })
-}
