@@ -23,6 +23,9 @@ describe('import boundaries', () => {
     `'@/registry'`,
     `'@/components/ui/button'`,
     `'@/kit/prefs'`,
+    `'@/lib/utils'`,
+    `'@/test/renderApp'`,
+    `'@/index.css'`,
   ])('a tool may not import from %s', async (spec) => {
     expect(await errors(`import x from ${spec};`, 'src/tools/demo/Tool.tsx')).toHaveLength(1)
   })

@@ -23,7 +23,18 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['../*', '@/tools/*', '@/app/*', '@/registry', '@/registry/*', '@/components/*', '@/kit/*'],
+              group: [
+                '../*',
+                '@/tools/*',
+                '@/app/*',
+                '@/registry',
+                '@/registry/*',
+                '@/components/*',
+                '@/kit/*',
+                '@/lib/*',
+                '@/test/*',
+                '@/index.css',
+              ],
               message: 'Tools may import only from "@/kit", their own folder and npm packages.',
             },
           ],
