@@ -22,7 +22,7 @@ npm run verify    # lint, tests, production build, then checks on dist/
 npm run preview   # serve the production build from dist/ (run a build first)
 ```
 
-Also available: `npm test`, `npm run lint`, `npm run build`, `npm run check-dist` (checks an existing `dist/`) and `npm run icons` (regenerates the PWA icons in `public/` from `public/logo.svg`).
+Also available: `npm test`, `npm run lint`, `npm run build`, `npm run check-dist` (checks an existing `dist/`), `npm run icons` (regenerates the PWA icons in `public/` from `public/logo.svg`) and `npm run update-bot-ranges` (manually refreshes the ip-lookup crawler ranges, needs network).
 
 The build output in `dist/` is plain static files. Deep links such as `/tools/jwt-decoder` need the host to serve `index.html` for unknown paths. `vite dev` and `vite preview` already do this, and so does the service worker once it is installed.
 

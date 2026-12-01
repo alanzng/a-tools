@@ -22,6 +22,7 @@ npm run build            # tsc -b && vite build
 npm run check-dist       # checks an existing dist/ (manifest, precache, chunking, stray URLs)
 npm run verify           # lint + test + build + check-dist; this is what CI runs
 npm run new-tool <slug>  # scaffold a tool
+npm run update-bot-ranges  # refresh ip-lookup crawler ranges (manual, needs network)
 npm run icons            # regenerate PWA icons from public/logo.svg
 ```
 
