@@ -1,9 +1,5 @@
 import { err, ok, type Result } from '@/kit'
 
-export function transform(input: string): Result<string> {
-  return ok(input)
-}
-
 export type IpKind =
   | 'public'
   | 'private'

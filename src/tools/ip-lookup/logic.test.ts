@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { err, ok } from '@/kit'
-import { isLookupable, parseIp, toLookupRows, transform, type IpKind } from './logic'
+import { err } from '@/kit'
+import { isLookupable, parseIp, toLookupRows, type IpKind } from './logic'
 import { GOOGLE } from './fixtures'
-
-describe('transform', () => {
-  it('returns the input unchanged', () => {
-    expect(transform('a')).toEqual(ok('a'))
-  })
-})
 
 const parsed = (input: string) => {
   const r = parseIp(input)

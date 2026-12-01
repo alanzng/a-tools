@@ -1,15 +1,135 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Tool from './Tool'
+import { GOOGLE } from './fixtures'
 
-it('shows the input in the output', async () => {
-  render(
-    <MemoryRouter>
-      <Tool />
-    </MemoryRouter>,
+let resolveFetch: (r: Response) => void
+let rejectFetch: (e: unknown) => void
+const fetchMock = vi.fn()
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  fetchMock.mockImplementation(
+    () =>
+      new Promise<Response>((res, rej) => {
+        resolveFetch = res
+        rejectFetch = rej
+      }),
   )
-  await userEvent.type(screen.getByLabelText('Input'), 'abc')
-  expect(screen.getByLabelText('Output')).toHaveValue('abc')
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const respond = async () => {
+  await act(async () => {
+    resolveFetch(new Response(JSON.stringify(GOOGLE), { status: 200 }))
+  })
+}
+const input = () => screen.getByLabelText('IP address')
+const lookupBtn = () => screen.getByRole('button', { name: 'Look up' })
+const myIpBtn = () => screen.getByRole('button', { name: 'My IP' })
+
+it('shows offline facts as you type, without fetching', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  expect(screen.getByText('IPv4 · public · 8.8.8.8')).toBeInTheDocument()
+  expect(input()).toHaveFocus()
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('empty input shows nothing', () => {
+  render(<Tool />)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(lookupBtn()).toBeDisabled()
+})
+
+it('invalid input shows an inline error', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '1.2.3')
+  expect(screen.getByRole('alert')).toHaveTextContent(/not a valid IPv4 or IPv6 address/)
+})
+
+it('private address cannot be looked up', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '192.168.1.1')
+  expect(lookupBtn()).toBeDisabled()
+  expect(screen.getByText(/no public location data/)).toBeInTheDocument()
+  expect(screen.queryByText('Open in ip-api')).toBeNull()
+})
+
+it('looks up on click', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('https://ipwho.is/8.8.8.8')
+  await respond()
+  expect(await screen.findByText(/San Jose, California, United States 🇺🇸/)).toBeInTheDocument()
+  expect(screen.getByText(/AS15169/)).toBeInTheDocument()
+  expect((screen.getByLabelText('Raw JSON') as HTMLTextAreaElement).value).toContain('"asn": 15169')
+})
+
+it('buttons are disabled while loading', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  expect(lookupBtn()).toBeDisabled()
+  expect(myIpBtn()).toBeDisabled()
+  await userEvent.click(lookupBtn())
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+it('editing during a lookup discards it', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  const signal = fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal
+  await userEvent.type(input(), '8')
+  expect(signal.aborted).toBe(true)
+  await respond()
+  expect(screen.queryByText(/San Jose/)).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('editing after a result hides it', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  await respond()
+  expect((await screen.findAllByText(/San Jose/)).length).toBeGreaterThan(0)
+  await userEvent.clear(input())
+  await userEvent.type(input(), '1.1.1.1')
+  expect(screen.queryByText(/San Jose/)).toBeNull()
+})
+
+it('my IP fills the input', async () => {
+  render(<Tool />)
+  await userEvent.click(myIpBtn())
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('https://ipwho.is/')
+  await respond()
+  await waitFor(() => expect((input() as HTMLTextAreaElement).value).toBe('8.8.8.8'))
+  expect((await screen.findAllByText(/San Jose/)).length).toBeGreaterThan(0)
+})
+
+it('offline lookup shows an error', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  await act(async () => {
+    rejectFetch(new TypeError('Failed to fetch'))
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Lookup needs a network connection')
+})
+
+it('links', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  const ipApi = screen.getByRole('link', { name: 'Open in ip-api' })
+  expect(ipApi).toHaveAttribute('href', 'http://ip-api.com/json/8.8.8.8?fields=66846719')
+  expect(ipApi).toHaveAttribute('target', '_blank')
+  expect(screen.getByRole('link', { name: 'DNS check' })).toHaveAttribute(
+    'href',
+    'http://edns.ip-api.com/json',
+  )
 })
