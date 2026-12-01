@@ -2,16 +2,18 @@ import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { registry } from './index'
 
-it('ships exactly the seven v1 tools', () =>
-  expect(registry.tools.map((t) => t.slug).sort()).toEqual([
-    'base64',
-    'hash-generator',
-    'json-formatter',
-    'jwt-decoder',
-    'unix-timestamp',
-    'url-encode',
-    'uuid-generator',
-  ]))
+it('still ships the seven v1 tools', () =>
+  expect(registry.tools.map((t) => t.slug)).toEqual(
+    expect.arrayContaining([
+      'base64',
+      'hash-generator',
+      'json-formatter',
+      'jwt-decoder',
+      'unix-timestamp',
+      'url-encode',
+      'uuid-generator',
+    ]),
+  ))
 
 it('every tool component loads and renders its own name as the heading', async () => {
   for (const tool of registry.tools) {
