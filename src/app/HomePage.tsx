@@ -1,16 +1,20 @@
 import { useEffect, useId } from 'react'
 import { Link } from 'react-router'
+import { Star } from 'lucide-react'
 import { CATEGORIES, useFavourites, type ToolDescriptor } from '@/kit'
 import type { Registry } from '@/registry/registry'
+import { Button } from '@/components/ui/button'
 import { knownTools } from './knownTools'
 
 function ToolCard({ tool }: { tool: ToolDescriptor }) {
   const Icon = tool.icon
+  const { isFavourite, toggle } = useFavourites()
+  const favourite = isFavourite(tool.slug)
   return (
-    <li>
+    <li className="relative">
       <Link
         to={`/tools/${tool.slug}`}
-        className="flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 text-card-foreground outline-none transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 pr-12 text-card-foreground outline-none transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="flex items-center gap-2">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
@@ -25,6 +29,18 @@ function ToolCard({ tool }: { tool: ToolDescriptor }) {
         </span>
         <span className="text-sm text-muted-foreground">{tool.description}</span>
       </Link>
+      {/* A sibling of the link, not inside it: interactive content may not nest in an <a>. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={favourite ? `Remove ${tool.name} from favourites` : `Add ${tool.name} to favourites`}
+        aria-pressed={favourite}
+        onClick={() => toggle(tool.slug)}
+        className="absolute top-2.5 right-2.5"
+      >
+        <Star aria-hidden className={favourite ? 'fill-current' : undefined} />
+      </Button>
     </li>
   )
 }

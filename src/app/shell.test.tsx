@@ -127,6 +127,23 @@ describe('app shell', () => {
     ).toBeInTheDocument()
   })
 
+  it('stars a tool from its home card and pins it in the sidebar', async () => {
+    const { user } = renderApp(reg, '/')
+    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument()
+    const star = screen.getByRole('button', { name: 'Add Beta to favourites' })
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    expect(star.closest('a')).toBeNull()
+    await user.click(star)
+    expect(
+      within(screen.getByRole('group', { name: 'Favourites' })).getByRole('link', { name: 'Beta' }),
+    ).toBeInTheDocument()
+    const unstars = screen.getAllByRole('button', { name: 'Remove Beta from favourites' })
+    expect(unstars).toHaveLength(2) // the card in Favourites and the one in its category
+    expect(unstars[0]).toHaveAttribute('aria-pressed', 'true')
+    await user.click(unstars[0]!)
+    expect(screen.queryByRole('group', { name: 'Favourites' })).not.toBeInTheDocument()
+  })
+
   it('ignores favourites and recents that name tools which no longer exist', async () => {
     localStorage.setItem('a-tools:favourites', '["gone","alpha"]')
     localStorage.setItem('a-tools:recents', '["gone","beta"]')
