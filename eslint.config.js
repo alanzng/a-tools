@@ -15,4 +15,36 @@ export default tseslint.config(
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['src/tools/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*', '@/tools/*', '@/app/*', '@/registry', '@/registry/*', '@/components/*', '@/kit/*'],
+              message: 'Tools may import only from "@/kit", their own folder and npm packages.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/kit/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/app/*', '@/registry', '@/registry/*', '@/tools/*'],
+              message: 'The kit must not depend on the app, the registry or tools.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 )
