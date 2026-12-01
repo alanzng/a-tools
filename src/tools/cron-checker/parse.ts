@@ -116,6 +116,7 @@ function parseField(
           ? WEEKDAYS.indexOf(upper)
           : -1
     if (index >= 0) return name === 'month' ? index + 1 : index
+    if (/^[A-Z]{2,}$/.test(upper)) return `"${text}" is not a valid value`
     const q = QUARTZ.exec(upper)
     if (q) return `"${q[0]}" is not supported (Quartz syntax)`
     return `"${text}" is not a valid value`
@@ -148,6 +149,7 @@ function parseField(
     } else {
       const dash = rangeText.indexOf('-')
       if (dash >= 0) {
+        if (dash === 0 || dash === rangeText.length - 1) return fail(`"${rangeText}" is not a valid value`)
         const a = atom(rangeText.slice(0, dash))
         if (typeof a === 'string') return fail(a)
         const b = atom(rangeText.slice(dash + 1))
