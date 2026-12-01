@@ -8,6 +8,10 @@ import { knownTools } from './knownTools'
 import { usePalette } from './paletteContext'
 import { ThemeToggle } from './ThemeToggle'
 
+/** Show the shortcut the way this platform writes it. */
+const SHORTCUT =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
+
 const NO_CATEGORIES: Category[] = []
 
 const isCategoryList = (v: unknown): v is Category[] =>
@@ -23,7 +27,7 @@ function ToolLink({ tool, onNavigate }: { tool: ToolDescriptor; onNavigate?: () 
         onClick={onNavigate}
         className={({ isActive }) =>
           cn(
-            'flex items-center rounded-lg px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            'flex items-center rounded-lg px-2 py-1 outline-none pointer-coarse:py-2.5 focus-visible:ring-3 focus-visible:ring-ring/50',
             isActive ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'hover:bg-border/50',
           )
         }
@@ -61,12 +65,12 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
           onNavigate?.()
           setOpen(true)
         }}
-        className="flex items-center gap-2 rounded-lg border border-sidebar-border bg-card px-2 py-1 text-muted-foreground outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex items-center gap-2 rounded-lg border border-sidebar-border bg-card px-2 py-1 text-muted-foreground pointer-coarse:py-2 outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Search aria-hidden className="size-3.5" />
         <span className="flex-1 text-left">Search…</span>
-        <kbd aria-hidden className="rounded border border-sidebar-border px-1 font-sans text-[0.65rem]">
-          ⌘K
+        <kbd aria-hidden className="rounded border border-sidebar-border px-1 font-sans text-[0.65rem] pointer-coarse:hidden">
+          {SHORTCUT}
         </kbd>
       </button>
 
@@ -97,7 +101,7 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
                 onClick={() => toggle(category)}
                 className={cn(
                   groupLabel,
-                  'flex min-h-6 items-center gap-1 rounded-md text-left outline-none hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'flex min-h-6 items-center gap-1 rounded-md pointer-coarse:min-h-10 text-left outline-none hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
                 )}
               >
                 <ChevronDown aria-hidden className={cn('size-3 transition-transform', isCollapsed && '-rotate-90')} />

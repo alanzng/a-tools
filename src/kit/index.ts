@@ -1,5 +1,6 @@
 export * from './types'
 export * from './result'
+export * from './time'
 export * from './json'
 export * from './prefs'
 export * from './ToolPage'

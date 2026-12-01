@@ -13,6 +13,8 @@ import {
   TextInput,
   TextOutput,
   ToolPage,
+  ValueOutput,
+  offsetOf,
   type ToolDescriptor,
 } from '@/kit'
 
@@ -76,6 +78,76 @@ describe('kit components', () => {
     vi.spyOn(navigator.clipboard, 'readText').mockRejectedValue(new Error('denied'))
     await user.click(screen.getByRole('button', { name: 'Paste' }))
     expect(onChange).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Paste blocked/)).toBeInTheDocument()
+  })
+
+  it('TextInput can undo a Clear until the user types again', async () => {
+    const user = userEvent.setup()
+    function Harness() {
+      const [v, setV] = useState('big input')
+      return <TextInput label="Body" value={v} onChange={setV} />
+    }
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByLabelText('Body')).toHaveValue('')
+    expect(screen.getByLabelText('Body')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Undo clear' }))
+    expect(screen.getByLabelText('Body')).toHaveValue('big input')
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    await user.type(screen.getByLabelText('Body'), 'x')
+    expect(screen.queryByRole('button', { name: 'Undo clear' })).toBeNull()
+  })
+
+  it('TextInput moves the cursor to a positioned error and links the error to the field', async () => {
+    const user = userEvent.setup()
+    const value = '{\n  "é": 1,,\n}'
+    render(
+      <TextInput label="JSON" value={value} onChange={() => {}} error={{ message: 'Bad', line: 2, column: 10 }} />,
+    )
+    const field = screen.getByLabelText('JSON') as HTMLTextAreaElement
+    expect(field).toHaveAccessibleDescription(/Line 2, column 10: Bad/)
+    await user.click(screen.getByRole('button', { name: 'Go to error' }))
+    expect(field).toHaveFocus()
+    expect(field.selectionStart).toBe(value.indexOf(',,') + 1)
+  })
+
+  it('TextInput has no Go to error without a position', () => {
+    render(<TextInput label="X" value="a" onChange={() => {}} error={{ message: 'Bad' }} />)
+    expect(screen.queryByRole('button', { name: 'Go to error' })).toBeNull()
+  })
+
+  it('single-line TextInput submits on Enter without inserting a newline', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    function Harness() {
+      const [v, setV] = useState('')
+      return <TextInput label="IP" value={v} onChange={setV} singleLine onSubmit={onSubmit} />
+    }
+    render(<Harness />)
+    await user.type(screen.getByLabelText('IP'), '1.1.1.1{Enter}')
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('IP')).toHaveValue('1.1.1.1')
+    expect(screen.getByLabelText('IP').tagName).toBe('INPUT')
+  })
+
+  it('ValueOutput shows a labelled value with a copy button', async () => {
+    const user = userEvent.setup()
+    render(<ValueOutput label="SHA-1" value="abc123" />)
+    expect(screen.getByLabelText('SHA-1')).toHaveValue('abc123')
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(await navigator.clipboard.readText()).toBe('abc123')
+  })
+
+  it('ToolPage says whether the tool uses the network', () => {
+    const { unmount } = render(<ToolPage tool={fixtureTool}>x</ToolPage>)
+    expect(screen.getByText(/Runs in your browser/)).toBeInTheDocument()
+    unmount()
+    render(
+      <ToolPage tool={fixtureTool} network="example.test">
+        x
+      </ToolPage>,
+    )
+    expect(screen.getByText('Contacts example.test, only when you click')).toBeInTheDocument()
   })
 
   it('TextInput shows an error with its position', () => {
@@ -223,5 +295,16 @@ describe('kit components', () => {
     expect(screen.getByRole('radio', { name: 'Encode' })).toBeChecked()
     await user.click(screen.getByRole('radio', { name: 'Decode' }))
     expect(onChange).toHaveBeenCalledWith('decode')
+  })
+})
+
+describe('offsetOf', () => {
+  it('maps a 1-based line and code-point column to a UTF-16 offset', () => {
+    expect(offsetOf('ab\ncd', 1, 1)).toBe(0)
+    expect(offsetOf('ab\ncd', 2, 2)).toBe(4)
+    expect(offsetOf('😀x\ny', 1, 2)).toBe(2)
+  })
+  it('clamps positions past the end', () => {
+    expect(offsetOf('ab', 9, 9)).toBe(2)
   })
 })

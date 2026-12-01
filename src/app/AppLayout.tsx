@@ -16,6 +16,12 @@ export function AppLayout({ registry }: { registry: Registry }) {
 
   return (
     <PaletteContext.Provider value={palette}>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
       <div className="flex min-h-svh">
         <aside className="sticky top-0 hidden h-svh w-[200px] shrink-0 border-r border-sidebar-border md:block">
           <Sidebar registry={registry} />
@@ -34,7 +40,7 @@ export function AppLayout({ registry }: { registry: Registry }) {
             </Button>
           </header>
 
-          <main className="flex-1 p-3 md:p-4">
+          <main id="main" tabIndex={-1} className="flex-1 p-3 outline-none md:p-4">
             <div className="mx-auto max-w-6xl">
               <Outlet />
             </div>
