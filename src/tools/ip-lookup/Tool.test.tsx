@@ -172,7 +172,8 @@ it('links', async () => {
   )
 })
 
-const VERIFIED = '✓ Verified crawler: Googlebot (Google)'
+const FIRST = BOTS.lists[0]!
+const VERIFIED = `✓ Verified crawler: ${FIRST.bot} (${FIRST.operator})`
 const NOT_LISTED = /^Not in known crawler lists/
 
 it('highlights a verified crawler', async () => {
@@ -182,6 +183,12 @@ it('highlights a verified crawler', async () => {
   const badge = screen.getByText(VERIFIED)
   expect(badge).toHaveAttribute('title', expect.stringMatching(/^List updated \d{4}-\d{2}-\d{2}$/))
   expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('highlights a verified crawler given as an IPv4-mapped address', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), `::ffff:${FIRST.v4[0]!.split('/')[0]!}`)
+  expect(screen.getByText(VERIFIED)).toBeInTheDocument()
 })
 
 it('says not in lists for an ordinary public address', async () => {

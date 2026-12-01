@@ -61,6 +61,24 @@ describe('matchCrawler', () => {
     expect(matchCrawler(p('1.2.3.5'), d)).toBeNull()
   })
 
+  it('/0 matches everything of its version', () => {
+    const d: BotsData = { updated: '2026-12-01', lists: [list('All', ['0.0.0.0/0'])] }
+    expect(matchCrawler(p('8.8.8.8'), d)?.bot).toBe('All')
+  })
+
+  it('/128 matches exactly one address', () => {
+    const d: BotsData = { updated: '2026-12-01', lists: [list('One6', [], ['2001:db8::1/128'])] }
+    expect(matchCrawler(p('2001:db8::1'), d)?.bot).toBe('One6')
+    expect(matchCrawler(p('2001:db8::2'), d)).toBeNull()
+  })
+
+  it('/64 excludes the address one step outside', () => {
+    const d: BotsData = { updated: '2026-12-01', lists: [list('Net6', [], ['2001:4860:4801:10::/64'])] }
+    expect(matchCrawler(p('2001:4860:4801:10:ffff:ffff:ffff:ffff'), d)?.bot).toBe('Net6')
+    expect(matchCrawler(p('2001:4860:4801:11::'), d)).toBeNull()
+    expect(matchCrawler(p('2001:4860:4801:f::ffff'), d)).toBeNull()
+  })
+
   it('masks host bits', () => {
     const d: BotsData = { updated: '2026-12-01', lists: [list('Host', ['66.249.66.1/27'])] }
     expect(matchCrawler(p('66.249.66.0'), d)?.bot).toBe('Host')

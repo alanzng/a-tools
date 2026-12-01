@@ -155,7 +155,7 @@ There are about 3,200 prefixes in total.
 
 ### Code shape
 
-- **`src/tools/ip-lookup/bots.json`:** generated data, committed. It holds `{ updated, lists: [{ operator, bot, updated, v4: string[], v6: string[] }] }` and no source URLs. That keeps `check-dist` clean and keeps unfetched strings out of the bundle.
+- **`src/tools/ip-lookup/crawler-ranges.json`:** generated data, committed. The data file is named so that `./bots` resolves to `bots.ts`. It holds `{ updated, lists: [{ operator, bot, updated, v4: string[], v6: string[] }] }` and no source URLs. That keeps `check-dist` clean and keeps unfetched strings out of the bundle.
   - It's imported only by `bots.ts`, so it stays in the tool's lazy chunk. `check-dist` already asserts tool code stays out of the entry chunk.
 - **`src/tools/ip-lookup/bots.ts`:**
   - `matchCrawler(ip: ParsedIp, data = BOTS): { operator: string; bot: string; updated: string } | null`;
@@ -164,10 +164,10 @@ There are about 3,200 prefixes in total.
   - it is the only place the URLs live;
   - it is run by hand, never at build or in CI;
   - it fetches each URL, validates each prefix (it rejects a malformed CIDR and never writes a partial file), merges duplicate lists and sorts deterministically;
-  - it writes `bots.json` and prints per-list counts.
+  - it writes `crawler-ranges.json` and prints per-list counts.
 - **Tests:**
   - `bots.test.ts` uses a small inline fixture to cover v4 and v6 matches, the edges of a prefix, most-specific-wins, a mapped address and no match;
-  - one smoke test runs against the real `bots.json`, using an address taken from its first Googlebot prefix;
+  - one smoke test runs against the real `crawler-ranges.json`, using an address taken from its first Googlebot prefix;
   - a `Tool.test.tsx` test checks that the badge shows and that the no-match line shows.
 
 ### Non-goals
