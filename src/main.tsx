@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { registerSW } from 'virtual:pwa-register'
 import { appRoutes } from '@/app/routes'
+import { deferReload } from '@/app/swUpdate'
 import { registry } from '@/registry'
 import './index.css'
 
@@ -16,5 +17,6 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Offline support: the service worker precaches the shell and every tool chunk.
-if (import.meta.env.PROD) registerSW({ immediate: true })
+// Offline support: the service worker precaches the shell and every tool chunk. An update takes over at once
+// (registerType 'autoUpdate'), but the page reloads only when that cannot wipe a tool's input.
+if (import.meta.env.PROD) registerSW({ immediate: true, onNeedReload: deferReload(router) })
