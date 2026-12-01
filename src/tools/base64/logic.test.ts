@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ok } from '@/kit'
+import { err, ok } from '@/kit'
 import { decodeBase64, encodeBase64 } from './logic'
 
 describe('encodeBase64', () => {
@@ -39,4 +39,7 @@ describe('decodeBase64', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error.message).toMatch(pattern)
   })
+
+  it('quotes a whole emoji, not half of it, as the invalid character', () =>
+    expect(decodeBase64('aGVs🚀bG8=')).toEqual(err('Invalid Base64 character "🚀".')))
 })

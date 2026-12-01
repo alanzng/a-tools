@@ -12,7 +12,7 @@ export function encodeBase64(text: string, opts: { urlSafe: boolean }): string {
 
 export function decodeBase64(input: string): Result<string> {
   const body = input.replace(/\s+/g, '').replace(/={1,2}$/, '')
-  const bad = /[^A-Za-z0-9+/_-]/.exec(body)
+  const bad = /[^A-Za-z0-9+/_-]/u.exec(body) // u: quote a whole code point, never half a surrogate pair
   if (bad) return err(`Invalid Base64 character "${bad[0]}".`)
   if (body.length % 4 === 1) return err('Invalid Base64 length.')
   const standard = body.replace(/-/g, '+').replace(/_/g, '/')
