@@ -95,17 +95,26 @@ describe('app shell', () => {
     expect(screen.queryByPlaceholderText('Search tools…')).not.toBeInTheDocument()
   })
 
-  it('lists recently used tools first when the palette opens empty', async () => {
+  it('lists recently used tools first when the palette opens empty, leaving out the current tool', async () => {
     const { user, router } = renderApp(reg, '/tools/alpha')
     await screen.findByText('alpha body')
     await act(() => router.navigate('/tools/beta'))
     await screen.findByRole('heading', { name: 'Beta' })
     await user.keyboard('{Meta>}k{/Meta}')
     const recent = within(screen.getByRole('group', { name: 'Recent' })).getAllByRole('option')
-    expect(recent.map((o) => o.textContent)).toEqual([
-      expect.stringContaining('Beta'),
-      expect.stringContaining('Alpha'),
-    ])
+    expect(recent.map((o) => o.textContent)).toEqual([expect.stringContaining('Alpha')])
+  })
+
+  it('returns to the previous tool with Cmd/Ctrl+K then Enter', async () => {
+    const { user, router } = renderApp(reg, '/tools/alpha')
+    await screen.findByText('alpha body')
+    await act(() => router.navigate('/tools/beta'))
+    await screen.findByText('beta body')
+    await user.keyboard('{Control>}k{/Control}')
+    await waitFor(() => expect(screen.getByPlaceholderText('Search tools…')).toHaveFocus())
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('alpha body')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/tools/alpha')
   })
 
   it('pins favourites in the sidebar and keeps them after a reload', async () => {

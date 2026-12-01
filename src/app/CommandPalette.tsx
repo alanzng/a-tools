@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMatch, useNavigate } from 'react-router'
 import { CATEGORIES, useRecents, type ToolDescriptor } from '@/kit'
 import type { Registry } from '@/registry/registry'
 import {
@@ -34,7 +34,9 @@ function ToolItem({ tool, value, onSelect }: { tool: ToolDescriptor; value: stri
 function PaletteBody({ registry, onOpenTool }: { registry: Registry; onOpenTool: (slug: string) => void }) {
   const [query, setQuery] = useState('')
   const { recents } = useRecents()
-  const recentTools = knownTools(registry, recents)
+  // Leave out the open tool, so Cmd/Ctrl+K then Enter returns to the previous one.
+  const currentSlug = useMatch('/tools/:slug')?.params.slug
+  const recentTools = knownTools(registry, recents).filter((tool) => tool.slug !== currentSlug)
   const results = query.trim() ? registry.search(query) : []
 
   return (
