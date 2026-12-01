@@ -10,6 +10,7 @@ import {
   type ToolError,
 } from '@/kit'
 import { lookup } from './api'
+import { BOTS, matchCrawler } from './bots'
 import tool from './index'
 import { isLookupable, parseIp, toLookupRows, type LookupResult } from './logic'
 
@@ -60,6 +61,7 @@ export default function Tool() {
   const blank = input.trim() === ''
   const parsed = blank ? null : parseIp(input)
   const ip = parsed?.ok ? parsed.value : null
+  const crawler = ip && isLookupable(ip.kind) ? matchCrawler(ip) : null
   const canLookup = ip !== null && isLookupable(ip.kind) && pending === null
 
   const shown = (() => {
@@ -118,6 +120,18 @@ export default function Tool() {
           {ip ? (
             <p className="text-sm text-muted-foreground">
               {`IPv${ip.version} · ${KIND_LABELS[ip.kind]} · ${ip.canonical}`}
+            </p>
+          ) : null}
+          {crawler ? (
+            <span
+              title={`List updated ${crawler.updated}`}
+              className="w-fit rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+            >
+              {`✓ Verified crawler: ${crawler.bot} (${crawler.operator})`}
+            </span>
+          ) : ip && isLookupable(ip.kind) ? (
+            <p className="text-xs text-muted-foreground">
+              {`Not in known crawler lists (updated ${BOTS.updated})`}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">

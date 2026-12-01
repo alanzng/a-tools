@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Tool from './Tool'
+import { BOTS } from './bots'
 import { GOOGLE } from './fixtures'
 
 let resolveFetch: (r: Response) => void
@@ -169,4 +170,37 @@ it('links', async () => {
     'href',
     'http://edns.ip-api.com/json',
   )
+})
+
+const VERIFIED = '✓ Verified crawler: Googlebot (Google)'
+const NOT_LISTED = /^Not in known crawler lists/
+
+it('highlights a verified crawler', async () => {
+  render(<Tool />)
+  const cidr = BOTS.lists[0]!.v4[0]!
+  await userEvent.type(input(), cidr.split('/')[0]!)
+  const badge = screen.getByText(VERIFIED)
+  expect(badge).toHaveAttribute('title', expect.stringMatching(/^List updated \d{4}-\d{2}-\d{2}$/))
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('says not in lists for an ordinary public address', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '1.1.1.1')
+  expect(
+    screen.getByText(`Not in known crawler lists (updated ${BOTS.updated})`),
+  ).toBeInTheDocument()
+})
+
+it('no crawler line for private or invalid input', async () => {
+  render(<Tool />)
+  expect(screen.queryByText(VERIFIED)).not.toBeInTheDocument()
+  expect(screen.queryByText(NOT_LISTED)).not.toBeInTheDocument()
+  await userEvent.type(input(), '192.168.1.1')
+  expect(screen.queryByText(VERIFIED)).not.toBeInTheDocument()
+  expect(screen.queryByText(NOT_LISTED)).not.toBeInTheDocument()
+  await userEvent.clear(input())
+  await userEvent.type(input(), '1.2.3')
+  expect(screen.queryByText(VERIFIED)).not.toBeInTheDocument()
+  expect(screen.queryByText(NOT_LISTED)).not.toBeInTheDocument()
 })
