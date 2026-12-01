@@ -39,6 +39,23 @@ it('shows offline facts as you type, without fetching', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
+it('shows a human label for the address kind', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '100.64.0.1')
+  expect(screen.getByText('IPv4 · carrier-grade NAT · 100.64.0.1')).toBeInTheDocument()
+})
+
+it('flags a response for a different address', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  await act(async () => {
+    resolveFetch(new Response(JSON.stringify({ ...GOOGLE, ip: '1.1.1.1' }), { status: 200 }))
+  })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unexpected response from ipwho.is')
+  expect(screen.queryByText(/San Jose/)).toBeNull()
+})
+
 it('empty input shows nothing', () => {
   render(<Tool />)
   expect(screen.queryByRole('alert')).toBeNull()

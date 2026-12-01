@@ -150,6 +150,8 @@ function classifyV6(groups: number[]): IpKind {
   if (top(10) === 0x3fan) return 'link-local' // fe80::/10
   if (top(7) === 0x7en) return 'private' // fc00::/7
   if (top(32) === 0x20010db8n) return 'documentation'
+  if (top(20) === 0x3fff0n) return 'documentation' // 3fff::/20 (RFC 9637)
+  if (top(48) === 0x200100020000n) return 'reserved' // 2001:2::/48 benchmarking
   if (top(3) === 0x1n) return 'public' // 2000::/3
   return 'reserved'
 }

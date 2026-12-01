@@ -28,6 +28,11 @@ describe('parseIp', () => {
     ['198.51.100.1', '198.51.100.1', 'documentation'],
     ['203.0.113.1', '203.0.113.1', 'documentation'],
     ['0.0.0.0', '0.0.0.0', 'unspecified'],
+    ['172.15.255.255', '172.15.255.255', 'public'],
+    ['100.63.255.255', '100.63.255.255', 'public'],
+    ['198.19.255.255', '198.19.255.255', 'reserved'],
+    ['198.20.0.0', '198.20.0.0', 'public'],
+    ['223.255.255.255', '223.255.255.255', 'public'],
     ['0.1.2.3', '0.1.2.3', 'reserved'],
     ['240.0.0.1', '240.0.0.1', 'reserved'],
     ['255.255.255.255', '255.255.255.255', 'reserved'],
@@ -51,6 +56,9 @@ describe('parseIp', () => {
     ['ff02::1', 'ff02::1', 'multicast'],
     ['2001:db8::1', '2001:db8::1', 'documentation'],
     ['4000::1', '4000::1', 'reserved'],
+    ['3fff::1', '3fff::1', 'documentation'],
+    ['2001:2::1', '2001:2::1', 'reserved'],
+    ['2001:4860::1', '2001:4860::1', 'public'],
   ])('classifies IPv6 %s', (input, canonical, kind) => {
     expect(parsed(input)).toEqual({
       version: 6,
@@ -112,6 +120,15 @@ describe('parseIp', () => {
   })
 })
 
+describe('parseIp mapped hex form', () => {
+  it('canonicalises hex-form mapped addresses to dotted form', () => {
+    const v = parsed('::ffff:808:808')
+    expect(v.canonical).toBe('::ffff:8.8.8.8')
+    expect(v.kind).toBe('public')
+    expect(v.lookupAddress).toBe('8.8.8.8')
+  })
+})
+
 describe('isLookupable', () => {
   it('is true only for public', () => {
     const kinds: IpKind[] = ['public', 'private', 'loopback', 'link-local',
@@ -160,6 +177,11 @@ describe('toLookupRows', () => {
       label: 'Location',
       value: 'California, United States 🇺🇸',
     })
+  })
+
+  it('uses just the timezone id when utc is missing', () => {
+    const v = rowsOf({ ...GOOGLE, timezone: { id: 'America/Los_Angeles' } })
+    expect(v.rows.find((r) => r.label === 'Timezone')?.value).toBe('America/Los_Angeles')
   })
 
   it('keeps non-ASCII names', () => {

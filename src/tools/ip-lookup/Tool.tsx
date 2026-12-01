@@ -30,6 +30,19 @@ const KIND_NAMES = {
   reserved: 'Reserved',
 } as const
 
+const KIND_LABELS = {
+  ...KIND_NAMES,
+  public: 'public',
+  private: 'private',
+  loopback: 'loopback',
+  'link-local': 'link-local',
+  cgnat: 'carrier-grade NAT',
+  multicast: 'multicast',
+  documentation: 'documentation',
+  unspecified: 'unspecified',
+  reserved: 'reserved',
+} as const
+
 const linkClass = 'text-foreground underline underline-offset-2 hover:text-muted-foreground'
 
 export default function Tool() {
@@ -79,6 +92,11 @@ export default function Tool() {
       setLookupError(rows.error)
       return
     }
+    const echoed = parseIp(rows.value.ip)
+    if (!echoed.ok || (address !== null && echoed.value.lookupAddress !== address)) {
+      setLookupError({ message: 'Unexpected response from ipwho.is' })
+      return
+    }
     const json = formatJson(res.value.raw, '2')
     setResponse({ result: rows.value, json: json.ok ? json.value : res.value.raw })
     if (address === null) setInput(rows.value.ip)
@@ -99,7 +117,7 @@ export default function Tool() {
           />
           {ip ? (
             <p className="text-sm text-muted-foreground">
-              {`IPv${ip.version} · ${ip.kind} · ${ip.canonical}`}
+              {`IPv${ip.version} · ${KIND_LABELS[ip.kind]} · ${ip.canonical}`}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
