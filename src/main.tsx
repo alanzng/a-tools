@@ -11,7 +11,11 @@ import './index.css'
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
 const router = createBrowserRouter(appRoutes(registry), { basename })
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+  // A crashing tool shows its error inline (ToolErrorBoundary); in production, keep it, and any tool input
+  // it may quote, out of the console. Development keeps React's default logging; uncaught errors always do.
+  onCaughtError: import.meta.env.DEV ? undefined : () => {},
+}).render(
   <StrictMode>
     <RouterProvider router={router} />
   </StrictMode>,
