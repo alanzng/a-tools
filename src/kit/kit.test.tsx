@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Star } from 'lucide-react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -66,7 +66,7 @@ describe('kit components', () => {
     render(<TextInput label="Token" value="" onChange={onChange} />)
     await navigator.clipboard.writeText('pasted')
     await user.click(screen.getByRole('button', { name: 'Paste' }))
-    expect(onChange).toHaveBeenCalledWith('pasted')
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('pasted'))
   })
 
   it('TextInput ignores a denied paste', async () => {
