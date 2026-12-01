@@ -1,9 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { appRoutes } from '@/app/routes'
+import { registry } from '@/registry'
 import './index.css'
+
+// BASE_URL is '/' or '/sub/path/'; the router wants no trailing slash except at the root.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+const router = createBrowserRouter(appRoutes(registry), { basename })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <h1>a-tools</h1>
+    <RouterProvider router={router} />
   </StrictMode>,
 )
