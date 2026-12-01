@@ -99,8 +99,9 @@ if (!entrySrc) {
   if (!existsSync(entryPath)) {
     fail(`entry script ${entry} is not in dist/`)
   } else {
-    const otherChunks = files.map(rel).filter((f) => f.startsWith('assets/') && f.endsWith('.js') && f !== entry)
-    if (otherChunks.length < 7) fail(`expected at least 7 JS chunks besides the entry, found ${otherChunks.length}`)
+    // Each tool's lazy `import('./Tool')` becomes its own chunk, named after the module.
+    const toolChunks = files.map(rel).filter((f) => /^assets\/Tool-[^/]+\.js$/.test(f))
+    if (toolChunks.length < 7) fail(`expected at least 7 tool chunks (assets/Tool-*.js), found ${toolChunks.length}`)
     const code = readFileSync(entryPath, 'utf8')
     for (const marker of ['three parts', 'Leading zeros are not allowed']) {
       if (code.includes(marker)) fail(`entry script ${entry} contains tool logic (${JSON.stringify(marker)})`)
