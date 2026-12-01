@@ -1,0 +1,19 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it } from 'vitest'
+import Tool from './Tool'
+
+it('generates on open, on option change and on Regenerate', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  const out = () => (screen.getByLabelText('UUIDs') as HTMLTextAreaElement).value
+  const first = out()
+  expect(first).toMatch(/^[0-9a-f-]{36}$/)
+  await user.click(screen.getByRole('button', { name: 'Regenerate' }))
+  expect(out()).not.toBe(first)
+  await user.click(screen.getByRole('radio', { name: 'v7' }))
+  expect(out()[14]).toBe('7')
+  await user.clear(screen.getByLabelText('Count'))
+  await user.type(screen.getByLabelText('Count'), '3')
+  expect(out().split('\n')).toHaveLength(3)
+})
