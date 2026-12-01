@@ -1,6 +1,6 @@
 // Manual refresh of the bundled crawler IP ranges used by the ip-lookup tool.
 // Run with `npm run update-bot-ranges` (needs network). Never run at build or in CI.
-// This file is the only place the source URLs live; bots.json holds none.
+// This file is the only place the source URLs live; crawler-ranges.json holds none.
 import fs from 'node:fs'
 import path from 'node:path'
 import { isIPv4, isIPv6 } from 'node:net'
@@ -95,7 +95,7 @@ async function main() {
     fetched.push({ source, bodies })
   }
   const data = buildBots(fetched)
-  const out = path.join(process.cwd(), 'src/tools/ip-lookup/bots.json')
+  const out = path.join(process.cwd(), 'src/tools/ip-lookup/crawler-ranges.json')
   fs.writeFileSync(out, JSON.stringify(data, null, 2) + '\n')
   for (const l of data.lists) console.log(`${l.bot}: ${l.v4.length} v4, ${l.v6.length} v6, updated ${l.updated}`)
 }

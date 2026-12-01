@@ -1,5 +1,5 @@
 import { addressValue, type ParsedIp } from "./logic";
-import botsJson from "./bots.json";
+import botsJson from "./crawler-ranges.json";
 
 export type BotsData = {
   updated: string;

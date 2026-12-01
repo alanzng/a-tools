@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOTS, matchCrawler, type BotsData } from './bots.ts'
+import { BOTS, matchCrawler, type BotsData } from './bots'
 import { addressValue, parseIp } from './logic'
 
 const p = (s: string) => {
