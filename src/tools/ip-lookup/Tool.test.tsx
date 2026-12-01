@@ -11,10 +11,11 @@ const fetchMock = vi.fn()
 beforeEach(() => {
   fetchMock.mockReset()
   fetchMock.mockImplementation(
-    () =>
+    (_url: string, init?: RequestInit) =>
       new Promise<Response>((res, rej) => {
         resolveFetch = res
         rejectFetch = rej
+        init?.signal?.addEventListener('abort', () => rej(new DOMException('', 'AbortError')))
       }),
   )
   vi.stubGlobal('fetch', fetchMock)
@@ -87,9 +88,28 @@ it('editing during a lookup discards it', async () => {
   const signal = fetchMock.mock.calls[0]?.[1]?.signal as AbortSignal
   await userEvent.type(input(), '8')
   expect(signal.aborted).toBe(true)
-  await respond()
+  await act(async () => {
+    resolveFetch(new Response(JSON.stringify(GOOGLE), { status: 200 }))
+  })
   expect(screen.queryByText(/San Jose/)).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(lookupBtn()).toBeEnabled()
+})
+
+it('typing during My IP keeps the typed input', async () => {
+  render(<Tool />)
+  await userEvent.click(myIpBtn())
+  await userEvent.type(input(), '1.1.1.1')
+  await respond()
+  expect((input() as HTMLTextAreaElement).value).toBe('1.1.1.1')
+  expect(screen.queryByText(/San Jose/)).toBeNull()
+})
+
+it('shows a status while looking up', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8')
+  await userEvent.click(lookupBtn())
+  expect(screen.getByRole('status')).toHaveTextContent('Looking up…')
 })
 
 it('editing after a result hides it', async () => {

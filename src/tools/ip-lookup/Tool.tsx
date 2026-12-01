@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   ErrorNote,
@@ -13,7 +13,7 @@ import { lookup } from './api'
 import tool from './index'
 import { isLookupable, parseIp, toLookupRows, type LookupResult } from './logic'
 
-interface Response {
+interface Loaded {
   result: LookupResult
   json: string
 }
@@ -35,8 +35,12 @@ const linkClass = 'text-foreground underline underline-offset-2 hover:text-muted
 export default function Tool() {
   const [input, setInput] = useState('')
   const [pending, setPending] = useState<AbortController | null>(null)
-  const [response, setResponse] = useState<Response | null>(null)
+  const [response, setResponse] = useState<Loaded | null>(null)
   const [lookupError, setLookupError] = useState<ToolError | null>(null)
+
+  const pendingRef = useRef<AbortController | null>(null)
+  pendingRef.current = pending
+  useEffect(() => () => pendingRef.current?.abort(), [])
 
   const blank = input.trim() === ''
   const parsed = blank ? null : parseIp(input)
@@ -125,6 +129,11 @@ export default function Tool() {
           {ip && !isLookupable(ip.kind) ? (
             <p className="text-sm text-muted-foreground">
               {KIND_NAMES[ip.kind]} addresses have no public location data.
+            </p>
+          ) : null}
+          {pending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Looking up…
             </p>
           ) : null}
           {lookupError ? <ErrorNote error={lookupError} /> : null}
