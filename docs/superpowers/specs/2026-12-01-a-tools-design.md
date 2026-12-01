@@ -38,7 +38,7 @@ The owner expects the number of tools to grow a lot over time. The design theref
 
 These would make the project a failure even if it works:
 
-- Any tool input being sent over the network, logged, or written to storage. People paste tokens and secrets into these tools.
+- Any tool input being sent over the network, logged, or written to storage. People paste tokens and secrets into these tools. Sole exception: the `ip-lookup` tool sends the address the user enters (or nothing, for My IP) to ipwho.is, only on an explicit click; either request reveals the user's own IP to ipwho.is (see `2026-12-01-ip-lookup-design.md`).
 - Adding a tool requiring edits in several places, or tools importing from each other.
 - Start-up time or bundle size growing with the number of tools.
 - A tool crashing the whole app on bad input.
@@ -46,7 +46,7 @@ These would make the project a failure even if it works:
 ## 3. Constraints
 
 - Static site only: the build output is plain files, with no server-side code.
-- No runtime network requests of any kind: no analytics, no CDN fonts or scripts, no remote APIs. All assets are bundled.
+- No runtime network requests of any kind: no analytics, no CDN fonts or scripts, no remote APIs. All assets are bundled. Sole exception: `ip-lookup` makes one user-triggered request to ipwho.is (see `2026-12-01-ip-lookup-design.md`).
 - Tool inputs and outputs are never persisted. Only preferences are stored (section 6.5).
 - Current evergreen desktop browsers (Chrome, Firefox, Safari, Edge). No legacy support.
 

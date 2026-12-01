@@ -4,7 +4,7 @@ Nice tools for developers with great UX.
 
 **Use it:** https://alanzng.github.io/a-tools/
 
-a-tools is a personal toolbox of small developer utilities (JWT decoder, Base64, URL encode/decode, JSON formatter, hash generator, UUID generator, Unix timestamp converter). It is a static single-page app: everything runs in the browser, it works offline once loaded, and it can be installed as an app window (PWA).
+a-tools is a personal toolbox of small developer utilities (JWT decoder, Base64, URL encode/decode, JSON formatter, hash generator, UUID generator, Unix timestamp converter, IP lookup). It is a static single-page app: everything runs in the browser, it works offline once loaded, and it can be installed as an app window (PWA).
 
 Stack: React, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui, React Router, vite-plugin-pwa, Vitest.
 
@@ -22,7 +22,7 @@ npm run verify    # lint, tests, production build, then checks on dist/
 npm run preview   # serve the production build from dist/ (run a build first)
 ```
 
-Also available: `npm test`, `npm run lint`, `npm run build`, `npm run check-dist` (checks an existing `dist/`) and `npm run icons` (regenerates the PWA icons in `public/` from `public/logo.svg`).
+Also available: `npm test`, `npm run lint`, `npm run build`, `npm run check-dist` (checks an existing `dist/`), `npm run icons` (regenerates the PWA icons in `public/` from `public/logo.svg`) and `npm run update-bot-ranges` (manually refreshes the ip-lookup crawler ranges, needs network).
 
 The build output in `dist/` is plain static files. Deep links such as `/tools/jwt-decoder` need the host to serve `index.html` for unknown paths. `vite dev` and `vite preview` already do this, and so does the service worker once it is installed.
 
@@ -48,7 +48,7 @@ The tool shows up in the sidebar, home page and command palette with no other ed
 
 ## Privacy
 
-Nothing leaves the browser. The app makes no network requests at runtime: no analytics, no CDN fonts or scripts, no remote APIs. Everything is bundled. `npm run check-dist` fails the build check if any unexpected URL appears in `dist/`.
+Nothing leaves the browser. The app makes no network requests at runtime: no analytics, no CDN fonts or scripts, no remote APIs. Everything is bundled. The one exception is the IP Lookup tool: it sends a request to ipwho.is only when you click Look up or My IP, which reveals the address you looked up (or, for My IP, your own IP) to ipwho.is. `npm run check-dist` fails the build check if any unexpected URL appears in `dist/`.
 
 Tool input and output are never stored or logged. `localStorage` holds preferences only, all under keys starting with `a-tools:`: favourites, recently used tools, theme, sidebar state, and per-tool options that are not content (such as the JSON indent size).
 

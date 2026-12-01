@@ -106,3 +106,73 @@ The free tier is for non-commercial use, which suits a personal toolbox. ipapi.c
 
 - The exact row layout and labels.
 - Whether the offline facts also show integer/hex forms of IPv4. Leave them out unless they're trivial.
+
+## Addendum: verified crawler detection (2026-12-01)
+
+### Intent
+
+The owner wants to know whether an IP is a bot, such as Googlebot or an AI crawler, and to have it stand out clearly. The ipwho.is org ("Google LLC") can't answer that, because Google Cloud customers share the same networks. The reliable offline method is to match the address against the IP lists the crawler operators publish.
+
+### Approaches considered
+
+- **A. Bundle the published lists, with a refresh script (picked).** The address is checked offline as you type. There's no new network exception. The lists go stale between refreshes, so the date they were last updated is shown.
+- B. Guess from the ipwho.is org or ISP. This is wrong for cloud customers.
+- C. Fetch the lists live when you click. That adds more network exceptions, which goes against keeping a single one.
+
+The owner picked A, covering search engines and AI crawlers.
+
+### Sources
+
+All of these were probed on 2026-12-01. They share one format, `{ creationTime, prefixes: [{ ipv4Prefix } | { ipv6Prefix }] }`.
+
+| Operator | Bot label | URL |
+|---|---|---|
+| Google | Googlebot | `https://developers.google.com/static/search/apis/ipranges/googlebot.json` |
+| Google | Google special crawler | `…/special-crawlers.json` |
+| Google | Google user-triggered fetcher | `…/user-triggered-fetchers.json`, `…/user-triggered-fetchers-google.json` |
+| Microsoft | Bingbot | `https://www.bing.com/toolbox/bingbot.json` |
+| Apple | Applebot | `https://search.developer.apple.com/applebot.json` |
+| DuckDuckGo | DuckDuckBot / DuckAssistBot | `https://duckduckgo.com/duckduckbot.json`, `https://duckduckgo.com/duckassistbot.json` (currently identical; merge duplicates) |
+| OpenAI | GPTBot | `https://openai.com/gptbot.json` |
+| OpenAI | ChatGPT-User | `https://openai.com/chatgpt-user.json` |
+| OpenAI | OAI-SearchBot | `https://openai.com/searchbot.json` |
+| Perplexity | PerplexityBot | `https://www.perplexity.com/perplexitybot.json` |
+| Perplexity | Perplexity-User | `https://www.perplexity.com/perplexity-user.json` |
+| Common Crawl | CCBot | `https://index.commoncrawl.org/ccbot.json` |
+
+Anthropic's ClaudeBot has no published list (404), so it can't be verified and is left out. Any bot without a list is out of scope.
+
+There are about 3,200 prefixes in total.
+
+### Behaviour
+
+- **Offline, as you type,** a valid address is matched against the bundled ranges. An IPv4-mapped address is matched by its inner IPv4.
+- **On a match,** a highlighted badge appears next to the facts line, e.g. **✓ Verified crawler: Googlebot (Google)**. It uses the accent token (`bg-primary` / `text-primary-foreground`), not a new colour.
+  - If the ranges of several lists contain the address, the most specific prefix wins. On a tie, the list order in the table above decides.
+- **With no match,** a muted line says `Not in known crawler lists (updated <date>)`. The tool never says "not a bot", because an unlisted address proves nothing.
+- `<date>` is the newest `creationTime` across the bundled lists, shown as `YYYY-MM-DD`. A badge's tooltip also shows its own list's date.
+- **For non-public kinds** (private, loopback …), no crawler line is shown.
+
+### Code shape
+
+- **`src/tools/ip-lookup/crawler-ranges.json`:** generated data, committed. The data file is named so that `./bots` resolves to `bots.ts`. It holds `{ updated, lists: [{ operator, bot, updated, v4: string[], v6: string[] }] }` and no source URLs. That keeps `check-dist` clean and keeps unfetched strings out of the bundle.
+  - It's imported only by `bots.ts`, so it stays in the tool's lazy chunk. `check-dist` already asserts tool code stays out of the entry chunk.
+- **`src/tools/ip-lookup/bots.ts`:**
+  - `matchCrawler(ip: ParsedIp, data = BOTS): { operator: string; bot: string; updated: string } | null`;
+  - it is pure and parses prefixes once, lazily. IPv4 is a 32-bit numeric compare, and IPv6 is a `bigint` compare.
+- **`scripts/update-bot-ranges.mjs`** and `npm run update-bot-ranges`:
+  - it is the only place the URLs live;
+  - it is run by hand, never at build or in CI;
+  - it fetches each URL, validates each prefix (it rejects a malformed CIDR and never writes a partial file), merges duplicate lists and sorts deterministically;
+  - it writes `crawler-ranges.json` and prints per-list counts.
+- **Tests:**
+  - `bots.test.ts` uses a small inline fixture to cover v4 and v6 matches, the edges of a prefix, most-specific-wins, a mapped address and no match;
+  - one smoke test runs against the real `crawler-ranges.json`, using an address taken from its first Googlebot prefix;
+  - a `Tool.test.tsx` test checks that the badge shows and that the no-match line shows.
+
+### Non-goals
+
+- Reverse-DNS verification.
+- Detecting bots that publish no list.
+- User-agent analysis.
+- Automatic or scheduled refresh.

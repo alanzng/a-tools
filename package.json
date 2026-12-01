@@ -10,6 +10,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "new-tool": "node scripts/new-tool.mjs",
+    "update-bot-ranges": "node scripts/update-bot-ranges.mjs",
     "check-dist": "node scripts/check-dist.mjs",
     "verify": "npm run lint && npm test && npm run build && npm run check-dist",
     "icons": "pwa-assets-generator"
