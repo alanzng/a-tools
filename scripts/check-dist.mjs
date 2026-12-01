@@ -6,7 +6,7 @@ import path from 'node:path'
 const dist = path.resolve(import.meta.dirname, '..', 'dist')
 const base = process.env.A_TOOLS_BASE ?? '/'
 
-// Inert URL strings that are never fetched at runtime, plus the one user-triggered exception marked below. Matched by prefix, at a path boundary
+// Inert URL strings that are never fetched at runtime, plus the user-triggered exceptions marked below. Matched by prefix, at a path boundary
 // (so "https://react.dev/errors" allows "https://react.dev/errors/418" but not "https://react.dev/errorsX").
 const URL_ALLOWLIST = [
   'http://www.w3.org', // XML/SVG/MathML/XLink namespace URIs in React DOM and logo.svg
@@ -18,7 +18,8 @@ const URL_ALLOWLIST = [
   'https://base-ui.com', // Base UI production error/docs links
   'http://localhost', // React Router's internal base for URL parsing, never requested
   'https://bit.ly/wb-precache', // Workbox runtime: link inside a console.warn message
-  'https://ipwho.is', // ip-lookup: the ONE runtime request, sent only when the user clicks Look up / My IP (see AGENTS.md)
+  'https://ipwho.is', // ip-lookup: user-triggered runtime request, sent only when the user clicks Look up / My IP (see AGENTS.md)
+  'https://speed.cloudflare.com', // speed-test: user-triggered runtime requests, only after Start (see AGENTS.md)
   'http://ip-api.com/json', // ip-lookup: link target opened in a new tab, never fetched
   'http://edns.ip-api.com/json', // ip-lookup: link target opened in a new tab, never fetched
 ]
