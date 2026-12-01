@@ -49,12 +49,19 @@ class HttpError extends Error {}
 /** How one request ended. `cut` = stopped by the phase cap after making progress. */
 type Ended = 'ok' | 'failed' | 'offline' | 'stalled' | 'cut' | 'aborted'
 
+/** At most one live download report per this many ms, to keep React off the reading thread. */
+const LIVE_REPORT_MS = 100
+
 const NETWORK_ERROR = 'Speed test needs a network connection'
 const badResponse = (phase: Phase) => `speed.cloudflare.com did not respond as expected (${phase})`
 const timedOut = (phase: Phase) => `Speed test timed out (${phase})`
 
 const validTiming = (t: Timing | null): t is Timing =>
   t !== null && t.responseStart > 0 && t.responseEnd > t.responseStart && t.requestStart > 0
+
+/** For TTFB only: a 0-byte body can end in the same (coarsened) instant it starts. */
+const validTtfb = (t: Timing | null): t is Timing =>
+  t !== null && t.requestStart > 0 && t.responseStart >= t.requestStart
 
 export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
   const { now } = deps
@@ -70,6 +77,7 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
   let counter = 0
   const bodies = new Map<number, Uint8Array<ArrayBuffer>>()
 
+  let lastLiveReport = Number.NEGATIVE_INFINITY
   const url = (path: string, query = '') => `${ORIGIN}${path}?${query}r=${++counter}`
   const runOver = () => run.signal.aborted || now() - runStart >= PLAN.overallMs
   const report = (phase: Phase, liveMbps: number | null) =>
@@ -138,7 +146,7 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
         if (!res.ok) throw new HttpError()
         result.colo ??= res.headers.get('cf-meta-colo')
         const t = deps.timing(u)
-        const ttfb = validTiming(t) ? t.responseStart - t.requestStart : t1 - t0
+        const ttfb = validTtfb(t) ? t.responseStart - t.requestStart : t1 - t0
         sample = Math.max(0, ttfb - (parseServerTiming(res.headers.get('server-timing')) ?? 0))
       })
       if (e === 'offline' && i === 0) {
@@ -208,7 +216,10 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
         window.push({ t: lastAt, bytes: read })
         while (window.length > 2 && (window[1]?.t ?? lastAt) <= lastAt - PLAN.liveWindowMs) window.shift()
         const first = window[0] ?? { t: headersAt, bytes: 0 }
-        report('download', speedMbps(read - first.bytes, lastAt - first.t))
+        if (lastAt - lastLiveReport >= LIVE_REPORT_MS) {
+          lastLiveReport = lastAt
+          report('download', speedMbps(read - first.bytes, lastAt - first.t))
+        }
         if (lastAt >= phaseEnd) {
           cutByClock = true
           await reader.cancel()
@@ -242,8 +253,7 @@ export async function runSpeedTest(deps: EngineDeps): Promise<RunOutcome> {
         method: 'POST',
         body: payload,
         cache: 'no-store',
-        signal,
-        headers: { 'content-type': 'application/octet-stream' },
+        signal, // no headers: keeps the POST a simple CORS request, so no preflight per upload
       })
       const t1 = now()
       await res.arrayBuffer()
