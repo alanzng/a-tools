@@ -89,6 +89,19 @@ it('looks up on click', async () => {
   expect((screen.getByLabelText('Raw JSON') as HTMLTextAreaElement).value).toContain('"asn": 15169')
 })
 
+it('looks up when Enter is pressed in the field', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '8.8.8.8{Enter}')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('https://ipwho.is/8.8.8.8')
+})
+
+it('Enter on a private address does nothing', async () => {
+  render(<Tool />)
+  await userEvent.type(input(), '10.0.0.1{Enter}')
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
 it('buttons are disabled while loading', async () => {
   render(<Tool />)
   await userEvent.type(input(), '8.8.8.8')
@@ -163,17 +176,17 @@ it('offline lookup shows an error', async () => {
 it('links', async () => {
   render(<Tool />)
   await userEvent.type(input(), '8.8.8.8')
-  const ipApi = screen.getByRole('link', { name: 'Open in ip-api' })
+  const ipApi = screen.getByRole('link', { name: /^Open in ip-api, ?opens in a new tab$/ })
   expect(ipApi).toHaveAttribute('href', 'http://ip-api.com/json/8.8.8.8?fields=66846719')
   expect(ipApi).toHaveAttribute('target', '_blank')
-  expect(screen.getByRole('link', { name: 'DNS check' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /^DNS check, ?opens in a new tab$/ })).toHaveAttribute(
     'href',
     'http://edns.ip-api.com/json',
   )
 })
 
 const FIRST = BOTS.lists[0]!
-const VERIFIED = `✓ Verified crawler: ${FIRST.bot} (${FIRST.operator})`
+const VERIFIED = `Verified crawler: ${FIRST.bot} (${FIRST.operator})`
 const NOT_LISTED = /^Not in known crawler lists/
 
 it('highlights a verified crawler', async () => {

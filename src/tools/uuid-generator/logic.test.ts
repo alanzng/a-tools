@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { clampCount, generateUuids } from './logic'
+import { clampCount, formatUuid, generateUuids } from './logic'
 
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -50,5 +50,15 @@ describe('clampCount', () => {
     [Infinity, 100],
   ])('clamps a count of %s to %s', (input, expected) => {
     expect(clampCount(input)).toBe(expected)
+  })
+})
+
+describe('formatUuid', () => {
+  const id = '0190a6b2-7c3e-7d4f-8a1b-2c3d4e5f6a7b'
+  it('keeps the canonical form by default', () => {
+    expect(formatUuid(id, { upper: false, hyphens: true })).toBe(id)
+  })
+  it('uppercases and drops hyphens', () => {
+    expect(formatUuid(id, { upper: true, hyphens: false })).toBe('0190A6B27C3E7D4F8A1B2C3D4E5F6A7B')
   })
 })

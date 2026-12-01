@@ -39,3 +39,8 @@ export function generateUuids(version: UuidVersion, count: number, nowMs: number
   const n = clampCount(count)
   return Array.from({ length: n }, () => (version === 'v7' ? uuidV7(nowMs) : uuidV4()))
 }
+
+export function formatUuid(id: string, opts: { upper: boolean; hyphens: boolean }): string {
+  const s = opts.hyphens ? id : id.replace(/-/g, '')
+  return opts.upper ? s.toUpperCase() : s
+}

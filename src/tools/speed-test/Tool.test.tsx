@@ -43,7 +43,8 @@ const FULL: SpeedResult = {
   bytesUsed: 212e6,
 }
 const button = (name: string) => screen.getByRole('button', { name })
-const row = (label: string) => screen.getByText(label).nextElementSibling?.textContent
+const row = (label: string) =>
+  screen.getAllByText(label).find((e) => e.tagName === 'DT')?.nextElementSibling?.textContent
 const big = () => screen.getByTestId('big-number').textContent
 
 const last = () => runs.at(-1)!
@@ -86,6 +87,17 @@ it('start → live number → done with results', async () => {
   expect(row('Data used')).toBe('212 MB')
   expect(button('Run again')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('status')).toHaveTextContent('Done. Download 480 Mbps, upload 41 Mbps.')
+})
+
+it('labels the big number with the phase it measures', async () => {
+  render(<Tool />)
+  await userEvent.click(button('Start'))
+  progress({ phase: 'upload', liveMbps: 40, result: EMPTY_RESULT })
+  expect(screen.getByRole('status')).toHaveTextContent('Step 3 of 3')
+  expect(screen.getByTestId('big-number').previousElementSibling).toHaveTextContent('Upload')
+  await finish({ result: FULL, error: null })
+  expect(screen.getByTestId('big-number').previousElementSibling).toHaveTextContent('Download')
 })
 
 it('stop aborts and shows partial results with dashes', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
+import { ArrowLeftRight } from 'lucide-react'
+import { Button, OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
 import tool from './index'
 import { decodeUrl, encodeUrl } from './logic'
 
@@ -12,17 +13,31 @@ export default function Tool() {
   const result =
     input === '' ? null : mode === 'encode' ? encodeUrl(input) : decodeUrl(input)
 
+  const output = result?.ok ? result.value : ''
+
+  // Feed the output back in and flip the mode, for a quick round trip.
+  const swap = () => {
+    setInput(output)
+    setMode(mode === 'encode' ? 'decode' : 'encode')
+  }
+
   return (
     <ToolPage tool={tool}>
-      <OptionSelect
-        label="Mode"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'encode', label: 'Encode' },
-          { value: 'decode', label: 'Decode' },
-        ]}
-      />
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <OptionSelect
+          label="Mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'encode', label: 'Encode' },
+            { value: 'decode', label: 'Decode' },
+          ]}
+        />
+        <Button type="button" variant="outline" size="sm" disabled={output === ''} onClick={swap}>
+          <ArrowLeftRight aria-hidden />
+          Swap
+        </Button>
+      </div>
       <Panels>
         <TextInput
           label="Input"
@@ -31,7 +46,7 @@ export default function Tool() {
           autoFocus
           error={result && !result.ok ? result.error : null}
         />
-        <TextOutput label="Output" value={result?.ok ? result.value : ''} />
+        <TextOutput label="Output" value={output} />
       </Panels>
     </ToolPage>
   )

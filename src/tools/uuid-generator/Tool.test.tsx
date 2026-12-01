@@ -18,3 +18,13 @@ it('generates on open, on option change and on Regenerate', async () => {
   await user.type(screen.getByLabelText('Count'), '3')
   expect(out().split('\n')).toHaveLength(3)
 })
+
+it('formats as uppercase without hyphens, keeping the same ids', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  const out = () => (screen.getByLabelText('UUIDs') as HTMLTextAreaElement).value
+  const first = out()
+  await user.click(screen.getByRole('switch', { name: 'Uppercase' }))
+  await user.click(screen.getByRole('switch', { name: 'Hyphens' }))
+  expect(out()).toBe(first.replace(/-/g, '').toUpperCase())
+})

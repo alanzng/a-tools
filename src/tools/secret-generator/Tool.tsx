@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import {
   Button,
   ErrorNote,
@@ -65,19 +66,25 @@ export default function Tool() {
 
   return (
     <ToolPage tool={tool}>
-      <div className="flex flex-wrap items-center gap-4">
-        <OptionToggle label="A-Z" checked={flags.upper} onChange={onSet('upper', setUpper)} />
-        <OptionToggle label="a-z" checked={flags.lower} onChange={onSet('lower', setLower)} />
-        <OptionToggle label="0-9" checked={flags.digits} onChange={onSet('digits', setDigits)} />
-        <OptionToggle label="Symbols" checked={flags.symbols} onChange={onSet('symbols', setSymbols)} />
-        <OptionToggle
-          label="Exclude look-alikes"
-          checked={lookAlikes}
-          onChange={(v) => {
-            setLookAlikes(v)
-            regenerate(build(flags, v, length), count)
-          }}
-        />
+      <fieldset className="flex min-w-0 flex-col gap-2">
+        <legend className="mb-2 text-xs font-semibold text-muted-foreground">Characters</legend>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <OptionToggle label="A-Z" checked={flags.upper} onChange={onSet('upper', setUpper)} />
+          <OptionToggle label="a-z" checked={flags.lower} onChange={onSet('lower', setLower)} />
+          <OptionToggle label="0-9" checked={flags.digits} onChange={onSet('digits', setDigits)} />
+          <OptionToggle label="Symbols" checked={flags.symbols} onChange={onSet('symbols', setSymbols)} />
+          <OptionToggle
+            label="Exclude look-alikes"
+            checked={lookAlikes}
+            onChange={(v) => {
+              setLookAlikes(v)
+              regenerate(build(flags, v, length), count)
+            }}
+          />
+        </div>
+        {!result.ok && <ErrorNote error={result.error} />}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <OptionNumber
           label="Length"
           value={length}
@@ -100,19 +107,21 @@ export default function Tool() {
             regenerate(opts, c)
           }}
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="button" autoFocus onClick={() => regenerate(opts, count)}>
+          <RefreshCw aria-hidden />
           Regenerate
         </Button>
+        {bits !== null && (
+          <p className="text-muted-foreground">{`${Math.floor(bits)} bits · ${strengthLabel(bits)}`}</p>
+        )}
       </div>
-      {bits !== null && (
-        <p className="text-muted-foreground">{`${Math.floor(bits)} bits · ${strengthLabel(bits)}`}</p>
-      )}
       <TextOutput
         label="Secrets"
         value={result.ok ? keys.join('\n') : ''}
         rows={Math.min(Math.max(keys.length, 3), 12)}
       />
-      {!result.ok && <ErrorNote error={result.error} />}
     </ToolPage>
   )
 }
