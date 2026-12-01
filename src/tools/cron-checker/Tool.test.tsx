@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tool from './Tool'
 
 describe('Cron checker', () => {
@@ -8,7 +8,7 @@ describe('Cron checker', () => {
     const user = userEvent.setup()
     render(<Tool />)
     await user.type(screen.getByLabelText('Cron expression'), '0 3 * * 1-5')
-    expect(screen.getByLabelText('Description')).toHaveValue('At 03:00, Monday through Friday')
+    expect(screen.getByLabelText('Description')).toHaveValue('At 03:00, Monday through Friday (UTC)')
     const table = screen.getByRole('table', { name: 'Next 5 runs' })
     expect(within(table).getAllByRole('row')).toHaveLength(6)
     expect(within(table).getByRole('columnheader', { name: 'UTC' })).toBeInTheDocument()
@@ -39,6 +39,31 @@ describe('Cron checker', () => {
     first.unmount()
     render(<Tool />)
     expect(screen.getByRole('radio', { name: 'Local' })).toBeChecked()
+  })
+
+  it('names the clock the description is in', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Cron expression'), '0 3 * * 1-5')
+    await user.click(screen.getByRole('radio', { name: 'Local' }))
+    expect(screen.getByLabelText('Description')).toHaveValue('At 03:00, Monday through Friday (local time)')
+  })
+
+  describe('with a ticking clock', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('drops runs that have passed when the minute changes', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-01-05T03:00:30Z'))
+      render(<Tool />)
+      fireEvent.change(screen.getByLabelText('Cron expression'), { target: { value: '* * * * *' } })
+      const first = () => within(screen.getByRole('table', { name: 'Next 5 runs' })).getAllByRole('row')[1]
+      expect(first()).toHaveTextContent('03:01')
+      act(() => {
+        vi.advanceTimersByTime(90_000)
+      })
+      expect(first()).toHaveTextContent('03:02')
+    })
   })
 
   it('focuses the input on render', () => {

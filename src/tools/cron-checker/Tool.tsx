@@ -1,5 +1,5 @@
 import { OptionSelect, Stack, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { describeCron, describeFields } from './describe'
 import tool from './index'
 import { parseCron } from './parse'
@@ -14,12 +14,28 @@ export default function Tool() {
   const [input, setInput] = useState('')
   const [zone, setZone] = useToolOption<'utc' | 'local'>(tool.slug, 'zone', 'utc')
 
+  const [now, setNow] = useState(() => new Date())
+  const active = input.trim() !== ''
+
+  // Keep "next runs" current: refresh at each minute boundary while there is input.
+  useEffect(() => {
+    if (!active) return
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      const t = new Date()
+      setNow(t)
+      timer = setTimeout(schedule, 60_000 - (t.getTime() % 60_000) + 50)
+    }
+    timer = setTimeout(schedule, 60_000 - (Date.now() % 60_000) + 50)
+    return () => clearTimeout(timer)
+  }, [active])
+
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const scheduleZone = zone === 'utc' ? 'UTC' : localZone
 
   const blank = input.trim() === ''
   const parsed = blank ? null : parseCron(input)
-  const runs = parsed?.ok ? nextRuns(parsed.value, new Date(), 5, scheduleZone) : null
+  const runs = parsed?.ok ? nextRuns(parsed.value, now, 5, scheduleZone) : null
   const error = parsed && !parsed.ok ? parsed.error : runs && !runs.ok ? runs.error : null
   const schedule = parsed?.ok ? parsed.value : null
   const dates = runs?.ok ? runs.value : null
@@ -31,14 +47,17 @@ export default function Tool() {
           <TextInput
             label="Cron expression"
             value={input}
-            onChange={setInput}
+            onChange={(v) => {
+              setNow(new Date())
+              setInput(v)
+            }}
             autoFocus
             rows={1}
             placeholder="0 3 * * 1-5"
             error={error}
           />
           <OptionSelect label="Schedule runs in" value={zone} onChange={setZone} options={ZONE_OPTIONS} />
-          <TextOutput label="Description" value={schedule && !error ? describeCron(schedule) : ''} rows={1} />
+          <TextOutput label="Description" value={schedule && !error ? `${describeCron(schedule)} (${zone === 'utc' ? 'UTC' : 'local time'})` : ''} rows={1} />
           {schedule && dates ? (
             <>
               <dl className="grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1 text-sm">
