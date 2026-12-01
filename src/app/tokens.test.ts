@@ -1,15 +1,19 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_ORDER } from '@/kit'
 
-const css = readFileSync(path.resolve(import.meta.dirname, '../index.css'), 'utf8')
+const root = path.resolve(import.meta.dirname, '../..')
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
+const css = read('src/index.css')
+
+function body(selector: string): string {
+  const start = css.indexOf(`\n${selector} {`)
+  return css.slice(start, css.indexOf('}', start))
+}
 
 function block(selector: string): Record<string, string> {
-  const start = css.indexOf(`\n${selector} {`)
-  const body = css.slice(start, css.indexOf('}', start))
   const out: Record<string, string> = {}
-  for (const m of body.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1] as string] = m[2] as string
+  for (const m of body(selector).matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1] as string] = m[2] as string
   return out
 }
 
@@ -36,6 +40,7 @@ const PAIRS = [
   ['--foreground', '--background'], ['--foreground', '--card'], ['--sidebar-foreground', '--sidebar'],
   ['--muted-foreground', '--background'], ['--muted-foreground', '--card'], ['--muted-foreground', '--sidebar'],
   ['--primary-foreground', '--primary'], ['--primary', '--card'], ['--success', '--card'], ['--destructive', '--card'],
+  ['--sidebar-accent-foreground', '--sidebar-accent'],
 ]
 
 describe.each(['light', 'dark'])('%s theme', (mode) => {
@@ -43,7 +48,26 @@ describe.each(['light', 'dark'])('%s theme', (mode) => {
   it.each(PAIRS)('%s on %s meets 4.5:1', (fg, bg) => {
     expect(contrast(theme[fg] ?? '', theme[bg] ?? '')).toBeGreaterThanOrEqual(4.5)
   })
-  it('defines a colour for every category', () => {
-    for (const c of CATEGORY_ORDER) expect(theme[`--cat-${c}`]).toMatch(/^#[0-9a-f]{6}$/i)
+})
+
+describe('dense terminal style', () => {
+  it('has no per-category colours', () => {
+    expect(css).not.toMatch(/--(color-)?cat-/)
+  })
+
+  it('uses the system monospace stack for body text and headings', () => {
+    const theme = body('@theme inline')
+    const font = (name: string) => theme.match(new RegExp(`--font-${name}:\\s*([^;]+);`))?.[1]
+    expect(font('mono')).toBe(`ui-monospace, 'SF Mono', Menlo, Consolas, monospace`)
+    expect(font('sans')).toBe(font('mono'))
+    expect(font('heading')).toBe(font('mono'))
+  })
+
+  it('gives the PWA and browser chrome the dark background', () => {
+    const background = tokens.dark?.['--background']
+    expect(read('index.html')).toContain(`<meta name="theme-color" content="${background}" />`)
+    const config = read('vite.config.ts')
+    expect(config).toContain(`theme_color: '${background}'`)
+    expect(config).toContain(`background_color: '${background}'`)
   })
 })

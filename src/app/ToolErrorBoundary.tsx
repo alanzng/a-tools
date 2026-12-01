@@ -31,13 +31,13 @@ export class ToolErrorBoundary extends Component<Props, State> {
     const { error } = this.state
     const message = error instanceof Error ? error.message : String(error)
     return (
-      <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 bg-card p-6">
-        <h1 className="flex items-center gap-2 font-heading text-xl font-semibold">
-          <TriangleAlert aria-hidden className="size-5 text-destructive" />
+      <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border border-destructive/30 bg-card p-4">
+        <h1 className="flex items-center gap-2 font-heading text-lg font-semibold">
+          <TriangleAlert aria-hidden className="size-4 text-destructive" />
           This tool crashed
         </h1>
-        <p className="font-mono text-sm break-all text-destructive">{message}</p>
-        <p className="text-sm text-muted-foreground">The rest of a-tools still works. Reloading the tool starts it fresh.</p>
+        <p className="font-mono text-xs break-all text-destructive">{message}</p>
+        <p className="text-muted-foreground">The rest of a-tools still works. Reloading the tool starts it fresh.</p>
         <Button type="button" onClick={this.reset}>
           <RotateCcw aria-hidden />
           Reload tool

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
-import { CATEGORIES, useRecents, type ToolDescriptor } from '@/kit'
+import { useRecents, type ToolDescriptor } from '@/kit'
 import type { Registry } from '@/registry/registry'
 import {
   Command,
@@ -17,13 +17,8 @@ import { usePalette } from './paletteContext'
 function ToolItem({ tool, value, onSelect }: { tool: ToolDescriptor; value: string; onSelect: () => void }) {
   const Icon = tool.icon
   return (
-    <CommandItem value={value} onSelect={onSelect} className="gap-2.5 py-2">
+    <CommandItem value={value} onSelect={onSelect} className="gap-2 py-1.5">
       <Icon aria-hidden className="text-muted-foreground" />
-      <span
-        aria-hidden
-        className="size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: `var(${CATEGORIES[tool.category].colorVar})` }}
-      />
       <span className="shrink-0 font-medium">{tool.name}</span>
       <span className="truncate text-xs text-muted-foreground">{tool.description}</span>
     </CommandItem>

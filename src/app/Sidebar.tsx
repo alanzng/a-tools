@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react'
+import { useId } from 'react'
 import { Link, NavLink } from 'react-router'
 import { ChevronDown, Search, Star } from 'lucide-react'
 import { CATEGORIES, CATEGORY_ORDER, useFavourites, usePref, type Category, type ToolDescriptor } from '@/kit'
@@ -13,7 +13,7 @@ const NO_CATEGORIES: Category[] = []
 const isCategoryList = (v: unknown): v is Category[] =>
   Array.isArray(v) && v.every((c) => (CATEGORY_ORDER as readonly unknown[]).includes(c))
 
-const groupLabel = 'px-2.5 text-[0.7rem] font-semibold tracking-wider text-muted-foreground uppercase'
+const groupLabel = 'px-2 text-[0.7rem] font-semibold tracking-wider text-muted-foreground uppercase'
 
 function ToolLink({ tool, onNavigate }: { tool: ToolDescriptor; onNavigate?: () => void }) {
   return (
@@ -23,16 +23,11 @@ function ToolLink({ tool, onNavigate }: { tool: ToolDescriptor; onNavigate?: () 
         onClick={onNavigate}
         className={({ isActive }) =>
           cn(
-            'group/tool flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-            isActive ? 'bg-primary font-semibold text-primary-foreground' : 'hover:bg-primary/10',
+            'flex items-center rounded-lg px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            isActive ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'hover:bg-border/50',
           )
         }
       >
-        <span
-          aria-hidden
-          className="size-2 shrink-0 rounded-full bg-(--dot) group-aria-[current=page]/tool:bg-primary-foreground"
-          style={{ '--dot': `var(${CATEGORIES[tool.category].colorVar})` } as CSSProperties}
-        />
         <span className="truncate">{tool.name}</span>
       </NavLink>
     </li>
@@ -50,11 +45,11 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
     setCollapsed((prev) => (prev.includes(category) ? prev.filter((c) => c !== category) : [...prev, category]))
 
   return (
-    <nav aria-label="Tools" className="flex h-full flex-col gap-4 bg-sidebar p-4 text-sidebar-foreground">
+    <nav aria-label="Tools" className="flex h-full flex-col gap-2.5 bg-sidebar p-2.5 text-sidebar-foreground">
       <Link
         to="/"
         onClick={onNavigate}
-        className="self-start rounded-md px-1 font-heading text-lg font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="self-start rounded-md px-1 font-heading text-base font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         a-tools
       </Link>
@@ -66,23 +61,23 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
           onNavigate?.()
           setOpen(true)
         }}
-        className="flex items-center gap-2 rounded-lg border border-sidebar-border bg-card px-2.5 py-1.5 text-sm text-muted-foreground outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex items-center gap-2 rounded-lg border border-sidebar-border bg-card px-2 py-1 text-muted-foreground outline-none hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <Search aria-hidden className="size-4" />
+        <Search aria-hidden className="size-3.5" />
         <span className="flex-1 text-left">Search…</span>
         <kbd aria-hidden className="rounded border border-sidebar-border px-1 font-sans text-[0.65rem]">
           ⌘K
         </kbd>
       </button>
 
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-1">
         {favouriteTools.length > 0 && (
-          <div role="group" aria-labelledby={`${id}-favourites`} className="flex flex-col gap-1">
+          <div role="group" aria-labelledby={`${id}-favourites`} className="flex flex-col gap-0.5">
             <div id={`${id}-favourites`} className={cn(groupLabel, 'flex items-center gap-1')}>
               <Star aria-hidden className="size-3" />
               Favourites
             </div>
-            <ul className="flex flex-col gap-0.5">
+            <ul className="flex flex-col">
               {favouriteTools.map((tool) => (
                 <ToolLink key={tool.slug} tool={tool} onNavigate={onNavigate} />
               ))}
@@ -94,7 +89,7 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
           const isCollapsed = collapsed.includes(category)
           const listId = `${id}-${category}`
           return (
-            <div key={category} className="flex flex-col gap-1">
+            <div key={category} className="flex flex-col gap-0.5">
               <button
                 type="button"
                 aria-expanded={!isCollapsed}
@@ -102,13 +97,13 @@ export function Sidebar({ registry, onNavigate }: { registry: Registry; onNaviga
                 onClick={() => toggle(category)}
                 className={cn(
                   groupLabel,
-                  'flex items-center gap-1 rounded-md py-0.5 text-left outline-none hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'flex min-h-6 items-center gap-1 rounded-md text-left outline-none hover:text-sidebar-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
                 )}
               >
                 <ChevronDown aria-hidden className={cn('size-3 transition-transform', isCollapsed && '-rotate-90')} />
                 {CATEGORIES[category].label}
               </button>
-              <ul id={listId} hidden={isCollapsed} className="flex flex-col gap-0.5">
+              <ul id={listId} hidden={isCollapsed} className="flex flex-col">
                 {tools.map((tool) => (
                   <ToolLink key={tool.slug} tool={tool} onNavigate={onNavigate} />
                 ))}

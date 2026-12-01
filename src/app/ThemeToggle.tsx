@@ -16,7 +16,8 @@ export function ThemeToggle() {
     <Button
       type="button"
       variant="ghost"
-      className="w-full justify-start text-sidebar-foreground hover:bg-primary/10"
+      size="sm"
+      className="w-full justify-start text-sidebar-foreground hover:bg-border/50 dark:hover:bg-border/50"
       title={`Switch to ${THEMES[next].label.toLowerCase()} theme`}
       onClick={() => setTheme(next)}
     >

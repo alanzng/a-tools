@@ -45,6 +45,15 @@ describe('prefs', () => {
     })
     expect(h.result.current.recents).toEqual(['b', 'i', 'h', 'g', 'f', 'e', 'd', 'c'])
   })
+  it('defaults to the dark theme when none is stored', () => {
+    const h = renderHook(() => useTheme())
+    expect(h.result.current.theme).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+  it('defaults to the dark theme when the stored value is unknown', () => {
+    localStorage.setItem('a-tools:theme', '"purple"')
+    expect(renderHook(() => useTheme()).result.current.theme).toBe('dark')
+  })
   it('applies the dark class for theme "dark" and removes it for "light"', () => {
     const h = renderHook(() => useTheme())
     act(() => h.result.current.setTheme('dark'))
@@ -105,6 +114,7 @@ describe('prefs', () => {
       removeEventListener: (_: string, l: () => void) => listeners.delete(l),
     })) as unknown as typeof window.matchMedia
     try {
+      localStorage.setItem('a-tools:theme', '"system"')
       renderHook(() => useTheme())
       expect(document.documentElement.classList.contains('dark')).toBe(false)
       matches = true

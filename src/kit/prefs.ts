@@ -143,8 +143,9 @@ export type Theme = 'light' | 'dark' | 'system'
 
 const isTheme = (v: unknown): v is Theme => v === 'light' || v === 'dark' || v === 'system'
 
+/** Dark unless the person has chosen otherwise. Mirrored by the pre-paint script in index.html. */
 export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
-  const [theme, setTheme] = usePref<Theme>('theme', 'system', isTheme)
+  const [theme, setTheme] = usePref<Theme>('theme', 'dark', isTheme)
   useEffect(() => {
     const root = document.documentElement
     if (theme !== 'system') {

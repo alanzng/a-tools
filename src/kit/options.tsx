@@ -15,7 +15,13 @@ export function OptionToggle({
   const id = useId()
   return (
     <div className="flex items-center gap-2">
-      <Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v)} />
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={(v) => onChange(v)}
+        // --input is the field background here, not a border colour, so the off track uses --border.
+        className="data-unchecked:bg-border dark:data-unchecked:bg-border"
+      />
       <Label htmlFor={id}>{label}</Label>
     </div>
   )
@@ -36,7 +42,7 @@ export function OptionSelect<T extends string>({
   const labelId = useId()
   return (
     <div className="flex items-center gap-2">
-      <span id={labelId} className="text-sm font-medium">
+      <span id={labelId} className="font-medium">
         {label}
       </span>
       <div
@@ -47,7 +53,7 @@ export function OptionSelect<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
-            className="cursor-pointer rounded-md px-2.5 py-1 text-sm has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="cursor-pointer rounded-md px-2 py-1 text-xs has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input
               type="radio"
@@ -102,7 +108,7 @@ export function OptionNumber({
         inputMode="numeric"
         autoComplete="off"
         value={draft}
-        className="w-20 font-mono"
+        className="h-7 w-20 border-border font-mono"
         onChange={(e) => {
           setDraft(e.target.value)
           onChange(parse(e.target.value))

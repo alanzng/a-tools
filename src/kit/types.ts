@@ -12,13 +12,13 @@ export const CATEGORY_ORDER = [
 
 export type Category = (typeof CATEGORY_ORDER)[number]
 
-export const CATEGORIES: Record<Category, { label: string; colorVar: string }> = {
-  encoding: { label: 'Encoding', colorVar: '--cat-encoding' },
-  formatting: { label: 'Formatting', colorVar: '--cat-formatting' },
-  generators: { label: 'Generators', colorVar: '--cat-generators' },
-  converters: { label: 'Converters', colorVar: '--cat-converters' },
-  crypto: { label: 'Crypto', colorVar: '--cat-crypto' },
-  web: { label: 'Web', colorVar: '--cat-web' },
+export const CATEGORIES: Record<Category, { label: string }> = {
+  encoding: { label: 'Encoding' },
+  formatting: { label: 'Formatting' },
+  generators: { label: 'Generators' },
+  converters: { label: 'Converters' },
+  crypto: { label: 'Crypto' },
+  web: { label: 'Web' },
 }
 
 export type ToolIcon = LucideIcon

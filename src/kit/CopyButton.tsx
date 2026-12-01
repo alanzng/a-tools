@@ -27,7 +27,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
 
   const text = status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : label
   return (
-    <Button type="button" variant="ghost" size="sm" disabled={value === ''} onClick={copy}>
+    <Button type="button" variant="ghost" size="xs" disabled={value === ''} onClick={copy}>
       {status === 'copied' ? <Check aria-hidden className="text-success" /> : <Copy aria-hidden />}
       <span aria-live="polite">{text}</span>
     </Button>

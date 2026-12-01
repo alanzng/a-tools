@@ -22,8 +22,8 @@ export default defineConfig({
         short_name: 'a-tools',
         description: 'Nice tools for developers with great UX.',
         display: 'standalone',
-        theme_color: '#f5f3ff',
-        background_color: '#f5f3ff',
+        theme_color: '#0d1117',
+        background_color: '#0d1117',
         start_url: base,
         scope: base,
         // Generated from public/logo.svg by `npm run icons`.

@@ -14,30 +14,25 @@ function ToolCard({ tool }: { tool: ToolDescriptor }) {
     <li className="relative">
       <Link
         to={`/tools/${tool.slug}`}
-        className="flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 pr-12 text-card-foreground outline-none transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex h-full flex-col gap-1 rounded-xl border bg-card p-2.5 pr-10 text-card-foreground outline-none transition-colors hover:border-ring focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="flex items-center gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
-            <Icon aria-hidden className="size-4" />
+          <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
+            <Icon aria-hidden className="size-3.5" />
           </span>
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: `var(${CATEGORIES[tool.category].colorVar})` }}
-          />
           <span className="font-heading font-semibold">{tool.name}</span>
         </span>
-        <span className="text-sm text-muted-foreground">{tool.description}</span>
+        <span className="text-xs text-muted-foreground">{tool.description}</span>
       </Link>
       {/* A sibling of the link, not inside it: interactive content may not nest in an <a>. */}
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         aria-label={favourite ? `Remove ${tool.name} from favourites` : `Add ${tool.name} to favourites`}
         aria-pressed={favourite}
         onClick={() => toggle(tool.slug)}
-        className="absolute top-2.5 right-2.5"
+        className="absolute top-1.5 right-1.5"
       >
         <Star aria-hidden className={favourite ? 'fill-current' : undefined} />
       </Button>
@@ -48,11 +43,11 @@ function ToolCard({ tool }: { tool: ToolDescriptor }) {
 function Section({ title, tools }: { title: string; tools: ToolDescriptor[] }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="font-heading text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="font-heading text-sm font-semibold">
         {title}
       </h2>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
         {tools.map((tool) => (
           <ToolCard key={tool.slug} tool={tool} />
         ))}
@@ -70,10 +65,10 @@ export function HomePage({ registry }: { registry: Registry }) {
   }, [])
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <header>
-        <h1 className="font-heading text-2xl font-bold">a-tools</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="font-heading text-lg font-bold">a-tools</h1>
+        <p className="mt-0.5 text-muted-foreground">
           Small developer tools that run entirely in your browser. Press ⌘K or Ctrl+K to find one.
         </p>
       </header>

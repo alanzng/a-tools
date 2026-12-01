@@ -204,15 +204,18 @@ describe('app shell', () => {
     expect(screen.getByText('No tools found.')).toBeInTheDocument()
   })
 
-  it('cycles the theme light, dark, system', async () => {
+  it('starts dark and cycles the theme light, dark, system', async () => {
     const { user } = renderApp(reg, '/')
+    expect(document.documentElement).toHaveClass('dark')
+    await user.click(screen.getByRole('button', { name: 'Theme: Dark' }))
+    expect(localStorage.getItem('a-tools:theme')).toBe('"system"')
+    expect(document.documentElement).not.toHaveClass('dark') // the test system prefers light
     await user.click(screen.getByRole('button', { name: 'Theme: System' }))
     expect(document.documentElement).not.toHaveClass('dark')
     await user.click(screen.getByRole('button', { name: 'Theme: Light' }))
     expect(document.documentElement).toHaveClass('dark')
     expect(localStorage.getItem('a-tools:theme')).toBe('"dark"')
-    await user.click(screen.getByRole('button', { name: 'Theme: Dark' }))
-    expect(screen.getByRole('button', { name: 'Theme: System' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Theme: Dark' })).toBeInTheDocument()
   })
 
   it('works with no tools at all', () => {
