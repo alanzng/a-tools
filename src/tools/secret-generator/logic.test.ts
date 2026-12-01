@@ -21,8 +21,6 @@ function keys(opts: Parameters<typeof generateSecrets>[0], count: number): strin
 
 describe('generateSecrets', () => {
   it('generates count keys of the requested length', () => {
-    const r = generateSecrets(base, 5)
-    expect(r.ok).toBe(true)
     const ks = keys(base, 5)
     expect(ks).toHaveLength(5)
     for (const k of ks) expect(k).toHaveLength(32)
@@ -63,11 +61,32 @@ describe('generateSecrets', () => {
     })
   })
 
-  it('errors when length is shorter than the number of sets', () => {
-    expect(generateSecrets({ ...base, length: 3 }, 1)).toMatchObject({
-      ok: false,
-      error: { message: 'Length must be at least 4.' },
-    })
+  it('raises a too-short length to the minimum instead of erroring', () => {
+    expect(keys({ ...base, length: 3 }, 1)[0]).toHaveLength(8)
+  })
+
+  it('clamps an out-of-range or invalid length instead of trusting the caller', () => {
+    const big = generateSecrets({ ...base, length: 300 }, 1)
+    expect(big.ok).toBe(true)
+    if (big.ok) expect(big.value[0]).toHaveLength(256)
+    expect(keys({ ...base, length: NaN }, 1)[0]).toHaveLength(32)
+    expect(keys({ ...base, length: 32.5 }, 1)[0]).toHaveLength(32)
+  })
+
+  it('shuffles so the guaranteed upper-case character is not always first', () => {
+    let nonUpperFirst = 0
+    for (let i = 0; i < 200; i++) {
+      const [k] = keys({ ...base, length: 8 }, 1)
+      if (!/^[A-Z]/.test(k!)) nonUpperFirst++
+    }
+    expect(nonUpperFirst).toBeGreaterThan(0)
+  })
+
+  it('treats duplicate sets as one', () => {
+    for (const k of keys({ sets: ['digits', 'digits'], length: 16, excludeLookAlikes: false }, 10)) {
+      expect(k).toMatch(/^[0-9]+$/)
+    }
+    expect(entropyBits({ sets: ['digits', 'digits'], length: 8, excludeLookAlikes: false })).toBe(8 * Math.log2(10))
   })
 
   it('works without crypto.randomUUID', () => {
@@ -88,6 +107,12 @@ describe('randomIndex', () => {
     expect(randomIndex(89, () => bytes[used++]!)).toBe(5)
     expect(used).toBe(3)
     expect(randomIndex(89, () => 177)).toBe(88)
+  })
+
+  it('returns 0 for out-of-range n instead of looping', () => {
+    expect(randomIndex(257, () => 0)).toBe(0)
+    expect(randomIndex(0, () => 0)).toBe(0)
+    expect(randomIndex(1.5, () => 0)).toBe(0)
   })
 })
 

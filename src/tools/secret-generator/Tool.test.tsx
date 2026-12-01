@@ -32,6 +32,7 @@ it('shows an error and empty output when every type is off', async () => {
   }
   expect(screen.getByRole('alert')).toHaveTextContent('Select at least one character type.')
   expect(out()).toBe('')
+  expect(screen.queryByText(/bits ·/)).toBeNull()
 })
 
 it('falls back to defaults when saved options are corrupt', () => {
@@ -39,4 +40,5 @@ it('falls back to defaults when saved options are corrupt', () => {
   localStorage.setItem('a-tools:tool:secret-generator:upper', JSON.stringify(5))
   render(<Tool />)
   expect(out()).toHaveLength(32)
+  expect(screen.getByRole('switch', { name: 'A-Z' })).toBeChecked()
 })

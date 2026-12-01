@@ -42,6 +42,7 @@ function defaultNextByte(): () => number {
 
 // Rejection sampling: bytes at or above the largest multiple of n are discarded, so every index is equally likely.
 export function randomIndex(n: number, nextByte: () => number): number {
+  if (!Number.isInteger(n) || n < 1 || n > 256) return 0
   const limit = 256 - (256 % n)
   let b: number
   do b = nextByte()
@@ -62,13 +63,14 @@ export function generateSecrets(
   const n = clampCount(count)
   const pools = buildPools(opts)
   if (pools.length === 0) return err('Select at least one character type.')
-  if (opts.length < pools.length) return err(`Length must be at least ${pools.length}.`)
+  const len = clampLength(opts.length)
+  if (len < pools.length) return err(`Length must be at least ${pools.length}.`)
   const alphabet = pools.join('')
   const pick = (chars: string) => chars[randomIndex(chars.length, nextByte)]!
 
   const keys = Array.from({ length: n }, () => {
     const chars = pools.map(pick)
-    while (chars.length < opts.length) chars.push(pick(alphabet))
+    while (chars.length < len) chars.push(pick(alphabet))
     for (let i = chars.length - 1; i > 0; i--) {
       const j = randomIndex(i + 1, nextByte)
       ;[chars[i], chars[j]] = [chars[j]!, chars[i]!]
