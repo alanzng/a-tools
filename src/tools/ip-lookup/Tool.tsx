@@ -39,7 +39,9 @@ export default function Tool() {
   const [lookupError, setLookupError] = useState<ToolError | null>(null)
 
   const pendingRef = useRef<AbortController | null>(null)
-  pendingRef.current = pending
+  useEffect(() => {
+    pendingRef.current = pending
+  }, [pending])
   useEffect(() => () => pendingRef.current?.abort(), [])
 
   const blank = input.trim() === ''
