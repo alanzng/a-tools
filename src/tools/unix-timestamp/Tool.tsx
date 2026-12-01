@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Stack, TextInput, TextOutput, ToolPage } from '@/kit'
+import { Button, Stack, TextInput, TextOutput, ToolPage } from '@/kit'
 import tool from './index'
 import { describeInstant, parseDate, parseTimestamp } from './logic'
 
@@ -30,13 +30,9 @@ export default function Tool() {
             error={parsedStamp && !parsedStamp.ok ? parsedStamp.error : null}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setStamp(String(Math.floor(Date.now() / 1000)))}
-              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
+            <Button type="button" onClick={() => setStamp(String(Math.floor(Date.now() / 1000)))}>
               Now
-            </button>
+            </Button>
             {parsedStamp?.ok ? (
               <p className="text-sm text-muted-foreground">
                 {parsedStamp.value.unit === 'seconds' ? 'Read as seconds' : 'Read as milliseconds'}

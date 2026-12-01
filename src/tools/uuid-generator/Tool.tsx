@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { OptionNumber, OptionSelect, TextOutput, ToolPage, useToolOption } from '@/kit'
+import { Button, OptionNumber, OptionSelect, TextOutput, ToolPage, useToolOption } from '@/kit'
 import tool from './index'
 import { clampCount, generateUuids, type UuidVersion } from './logic'
 
@@ -31,14 +31,9 @@ export default function Tool() {
       <div className="flex flex-wrap items-center gap-4">
         <OptionSelect label="Version" value={version} onChange={onVersion} options={VERSIONS} />
         <OptionNumber label="Count" value={count} onChange={onCount} min={1} max={100} />
-        <button
-          type="button"
-          autoFocus
-          onClick={() => setIds(generateUuids(version, count))}
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
+        <Button type="button" autoFocus onClick={() => setIds(generateUuids(version, count))}>
           Regenerate
-        </button>
+        </Button>
       </div>
       <TextOutput label="UUIDs" value={ids.join('\n')} rows={Math.min(Math.max(ids.length, 3), 12)} />
     </ToolPage>

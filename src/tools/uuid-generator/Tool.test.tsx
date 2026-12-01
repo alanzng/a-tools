@@ -9,6 +9,7 @@ it('generates on open, on option change and on Regenerate', async () => {
   const out = () => (screen.getByLabelText('UUIDs') as HTMLTextAreaElement).value
   const first = out()
   expect(first).toMatch(/^[0-9a-f-]{36}$/)
+  expect(screen.getByRole('button', { name: 'Regenerate' })).toHaveFocus()
   await user.click(screen.getByRole('button', { name: 'Regenerate' }))
   expect(out()).not.toBe(first)
   await user.click(screen.getByRole('radio', { name: 'v7' }))
