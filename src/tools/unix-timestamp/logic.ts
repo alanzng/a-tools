@@ -29,7 +29,7 @@ export function describeInstant(ms: number, timeZone?: string): { iso: string; u
 }
 
 const DATE_RE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{3}))?)?(Z|[+-]\d{2}:\d{2})?)?$/
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?([Zz]|[+-]\d{2}(?::?\d{2})?)?)?$/
 
 const FORMAT_ERROR = 'Use ISO 8601, for example 2026-12-01T10:30:00Z or 2026-12-01 19:30+09:00.'
 
@@ -37,7 +37,7 @@ export function parseDate(input: string): Result<{ seconds: number; milliseconds
   const m = DATE_RE.exec(input.trim())
   if (!m) return err(FORMAT_ERROR)
   const n = (i: number) => Number(m[i] ?? 0)
-  const y = n(1), mo = n(2), d = n(3), h = n(4), mi = n(5), s = n(6), f = n(7)
+  const y = n(1), mo = n(2), d = n(3), h = n(4), mi = n(5), s = n(6), f = Number((m[7] ?? '').padEnd(3, '0').slice(0, 3))
   const zone = m[8]
 
   // Validate the components with a UTC round trip, so rollover (30 February) is rejected.
@@ -65,11 +65,11 @@ export function parseDate(input: string): Result<{ seconds: number; milliseconds
       return err('That local time does not exist (it falls in a daylight saving gap).')
     }
     ms = local.getTime()
-  } else if (zone === 'Z') {
+  } else if (zone === 'Z' || zone === 'z') {
     ms = probe.getTime()
   } else {
     const oh = Number(zone.slice(1, 3))
-    const om = Number(zone.slice(4, 6))
+    const om = Number(zone.slice(3).replace(':', '') || 0)
     if (oh > 23 || om > 59) return err('The UTC offset must be between -23:59 and +23:59.')
     const sign = zone[0] === '-' ? -1 : 1
     ms = probe.getTime() - sign * (oh * 60 + om) * 60000
