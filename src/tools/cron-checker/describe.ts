@@ -16,11 +16,25 @@ function shortName(name: FieldName, n: number): string {
   return name === 'month' || name === 'dayOfWeek' ? fullName(name, n).slice(0, 3) : String(n)
 }
 
+/** Field cycle lengths; a star step only repeats evenly when N divides the cycle. */
+const CYCLE: Partial<Record<FieldName, number>> = { minute: 60, hour: 24, month: 12 }
+
+function evenStep(name: FieldName, n: number): boolean {
+  const cycle = CYCLE[name]
+  return cycle !== undefined && n > 1 && cycle % n === 0 && cycle / n >= 2
+}
+
 function itemMeaning(name: FieldName, item: CronItem): string {
   const label = (n: number) => shortName(name, n)
-  if (item.kind === 'all') return item.step > 1 ? `every ${item.step}` : 'every'
+  if (item.kind === 'all') {
+    if (item.step === 1) return 'every'
+    if (evenStep(name, item.step)) return `every ${item.step}`
+    const values: string[] = []
+    for (let v = item.start; v <= item.end; v += item.step) values.push(label(v))
+    return values.join(', ')
+  }
   if (item.kind === 'value') return label(item.start)
-  if (item.step === 1) return `${label(item.start)}–${label(item.end)}`
+  if (item.step === 1) return item.start === item.end ? label(item.start) : `${label(item.start)}–${label(item.end)}`
   if (item.end >= MAX[name]) return `every ${item.step} from ${label(item.start)}`
   return `every ${item.step} from ${label(item.start)} to ${label(item.end)}`
 }
@@ -47,29 +61,51 @@ const allValues = (f: CronField) => f.items.every((i) => i.kind === 'value')
 const isStarStep = (f: CronField) => f.items.length === 1 && f.items[0]?.kind === 'all'
 const stepOf = (f: CronField) => f.items[0]?.step ?? 1
 
+const starStepEven = (name: FieldName, f: CronField) => isStarStep(f) && evenStep(name, stepOf(f))
+
+function ordinal(n: number): string {
+  const tens = n % 100
+  if (tens >= 11 && tens <= 13) return `${n}th`
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`
+}
+
+/** The values of a field as prose; ranges stay compact, steps are expanded to the real values. */
+function listText(name: FieldName, f: CronField): string {
+  const plain = f.items.every((i) => i.kind === 'value' || (i.kind === 'range' && i.step === 1))
+  if (allValues(f)) return joinAnd(f.values.map(String))
+  if (plain || f.values.length > 12) return fieldMeaning(name, f)
+  return joinAnd(f.values.map(String))
+}
+
+function hourPhrase(hour: CronField): string {
+  const n = stepOf(hour)
+  if (starStepEven('hour', hour)) return `every ${ordinal(n)} hour`
+  return `${hour.values.length === 1 ? 'hour' : 'hours'} ${listText('hour', hour)}`
+}
+
 function timePart(s: CronSchedule): string {
   const { minute, hour } = s
   const minuteStar = isStarStep(minute)
   const hourStar = isStarStep(hour) && stepOf(hour) === 1
-  if (hourStar && minuteStar) {
+  const minuteEvery = minuteStar && (stepOf(minute) === 1 || starStepEven('minute', minute))
+  if (hourStar && minuteEvery) {
     const n = stepOf(minute)
     return n === 1 ? 'Every minute' : `Every ${n} minutes`
   }
-  if (hourStar && minute.items.length === 1 && allValues(minute)) {
-    return `Every hour at minute ${minute.values[0]}`
+  if (hourStar && minute.values.length === 1) return `Every hour at minute ${minute.values[0]}`
+  if (starStepEven('hour', hour) && minute.values.length === 1) {
+    return `Every ${stepOf(hour)} hours at minute ${minute.values[0]}`
   }
   if (allValues(minute) && allValues(hour) && minute.values.length * hour.values.length <= 4) {
     const times = hour.values.flatMap((h) => minute.values.map((m) => `${pad(h)}:${pad(m)}`))
     return `At ${joinAnd(times)}`
   }
-  if (minuteStar) {
+  if (minuteEvery) {
     const n = stepOf(minute)
-    const noun = hour.values.length === 1 && allValues(hour) ? 'hour' : 'hours'
-    return `${n === 1 ? 'Every minute' : `Every ${n} minutes`}, during ${noun} ${fieldMeaning('hour', hour)}`
+    return `${n === 1 ? 'Every minute' : `Every ${n} minutes`}, during ${hourPhrase(hour)}`
   }
-  const parts = [`at minute ${fieldMeaning('minute', minute)}`]
-  if (!hourStar) parts.push(`past hour ${fieldMeaning('hour', hour)}`)
-  const text = parts.join(', ')
+  const noun = minute.values.length === 1 ? 'minute' : 'minutes'
+  const text = `at ${noun} ${listText('minute', minute)} ${hourStar ? 'past every hour' : `past ${hourPhrase(hour)}`}`
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -83,22 +119,20 @@ function dayOfWeekPart(f: CronField): string {
   if (isPlainRange(f) && item && item.start % 7 !== item.end % 7) {
     return `${fullName('dayOfWeek', item.start)} through ${fullName('dayOfWeek', item.end)}`
   }
-  if (isStarStep(f)) return `every ${stepOf(f)} days of the week`
   return `on ${joinAnd(f.values.map((v) => fullName('dayOfWeek', v)))}`
 }
 
 function dayOfMonthPart(f: CronField): string {
   const item = f.items[0]
-  if (isStarStep(f)) return `every ${stepOf(f)} days of the month`
-  if (isPlainRange(f) && item) return `on days ${item.start} through ${item.end} of the month`
+  if (isPlainRange(f) && item && item.start !== item.end) return `on days ${item.start} through ${item.end} of the month`
   const noun = f.values.length === 1 ? 'day' : 'days'
   return `on ${noun} ${joinAnd(f.values.map(String))} of the month`
 }
 
 function monthPart(f: CronField): string {
   const item = f.items[0]
-  if (isStarStep(f)) return `every ${stepOf(f)} months`
-  if (isPlainRange(f) && item) return `${fullName('month', item.start)} through ${fullName('month', item.end)}`
+  if (starStepEven('month', f)) return `every ${stepOf(f)} months`
+  if (isPlainRange(f) && item && item.start !== item.end) return `${fullName('month', item.start)} through ${fullName('month', item.end)}`
   return `in ${joinAnd(f.values.map((v) => fullName('month', v)))}`
 }
 
