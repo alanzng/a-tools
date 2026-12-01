@@ -33,7 +33,10 @@ describe('describeCron', () => {
 
   it('handles dow 5-7 and many combinations without throwing', () => {
     expect(d('0 0 * * 5-7')).toBe('At 00:00, Friday through Sunday')
-    expect(d('*/5 9 * * *')).toMatch(/every 5/)
+    expect(d('*/5 9 * * *')).toBe('Every 5 minutes, during hour 9')
+    expect(d('*/5 9-17 * * 1-5')).toBe('Every 5 minutes, during hours 9–17, Monday through Friday')
+    expect(d('0 0 * * 0-7')).toBe('At 00:00')
+    expect(d('0 0 * * 7-7')).toBe('At 00:00, on Sunday')
     expect(d('0 0,6,12,18,20 * * *')).toMatch(/hour/)
   })
 })

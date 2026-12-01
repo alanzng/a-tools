@@ -62,8 +62,12 @@ function timePart(s: CronSchedule): string {
     const times = hour.values.flatMap((h) => minute.values.map((m) => `${pad(h)}:${pad(m)}`))
     return `At ${joinAnd(times)}`
   }
-  const parts: string[] = []
-  parts.push(minuteStar && stepOf(minute) === 1 ? 'every minute' : `at minute ${fieldMeaning('minute', minute)}`)
+  if (minuteStar) {
+    const n = stepOf(minute)
+    const noun = hour.values.length === 1 && allValues(hour) ? 'hour' : 'hours'
+    return `${n === 1 ? 'Every minute' : `Every ${n} minutes`}, during ${noun} ${fieldMeaning('hour', hour)}`
+  }
+  const parts = [`at minute ${fieldMeaning('minute', minute)}`]
   if (!hourStar) parts.push(`past hour ${fieldMeaning('hour', hour)}`)
   const text = parts.join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -76,7 +80,7 @@ function isPlainRange(f: CronField): boolean {
 
 function dayOfWeekPart(f: CronField): string {
   const item = f.items[0]
-  if (isPlainRange(f) && item) {
+  if (isPlainRange(f) && item && item.start % 7 !== item.end % 7) {
     return `${fullName('dayOfWeek', item.start)} through ${fullName('dayOfWeek', item.end)}`
   }
   if (isStarStep(f)) return `every ${stepOf(f)} days of the week`
@@ -99,14 +103,15 @@ function monthPart(f: CronField): string {
 }
 
 const restricted = (f: CronField) => !f.star || (isStarStep(f) && stepOf(f) > 1)
+const restrictedDow = (f: CronField) => restricted(f) && f.values.length < 7
 
 export function describeCron(schedule: CronSchedule): string {
   const { dayOfMonth, dayOfWeek, month } = schedule
   const parts = [timePart(schedule)]
   const days: string[] = []
   if (restricted(dayOfMonth)) days.push(dayOfMonthPart(dayOfMonth))
-  if (restricted(dayOfWeek)) days.push(dayOfWeekPart(dayOfWeek))
-  if (days.length > 0) parts.push(days.join(!dayOfMonth.star && !dayOfWeek.star ? ' or ' : ' and '))
+  if (restrictedDow(dayOfWeek)) days.push(dayOfWeekPart(dayOfWeek))
+  if (days.length > 0) parts.push(days.join(!dayOfMonth.star && !dayOfWeek.star && restrictedDow(dayOfWeek) ? ' or ' : ' and '))
   if (restricted(month)) parts.push(monthPart(month))
   return parts.join(', ')
 }
