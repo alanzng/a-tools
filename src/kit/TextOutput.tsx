@@ -13,7 +13,7 @@ export function TextOutput({
 }) {
   const id = useId()
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-3 py-1.5">
         <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
           {label}

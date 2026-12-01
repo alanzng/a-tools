@@ -36,7 +36,7 @@ export function TextInput({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-3 py-1.5">
           <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
             {label}

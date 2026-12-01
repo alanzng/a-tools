@@ -90,6 +90,19 @@ describe('kit components', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Line 1, column 2: Unexpected end')
   })
 
+  it('TextInput and TextOutput show a focus ring on their card when focused', () => {
+    render(
+      <>
+        <TextInput label="In" value="" onChange={() => {}} />
+        <TextOutput label="Out" value="" />
+      </>,
+    )
+    for (const label of ['In', 'Out']) {
+      const card = screen.getByLabelText(label).parentElement
+      expect(card).toHaveClass('focus-within:ring-3', 'focus-within:ring-ring/50')
+    }
+  })
+
   it('ErrorNote shows only the message without a position', () => {
     render(<TextInput label="JSON" value="" onChange={() => {}} error={{ message: 'Bad' }} />)
     expect(screen.getByRole('alert')).toHaveTextContent(/^Bad$/)
