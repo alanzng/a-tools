@@ -112,3 +112,10 @@ it('leaves code-block chrome out of the copied HTML', async () => {
   expect(html).not.toContain('button')
   expect(html).not.toContain('data-preview-chrome')
 })
+
+it('keeps footnote links in the page', async () => {
+  await setup('Claim.[^1]\n\n[^1]: Source.')
+  const anchors = [...preview().querySelectorAll('a[href^="#"]')]
+  expect(anchors.length).toBeGreaterThan(0)
+  for (const a of anchors) expect(a).not.toHaveAttribute('target')
+})

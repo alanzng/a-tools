@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { memo, type Ref } from 'react'
 import Markdown, { defaultUrlTransform, type Components, type UrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { CopyButton } from '@/kit'
@@ -48,7 +48,15 @@ const components: Components = {
   },
   a: ({ node, ...props }) => {
     void node // hast node, not a DOM attribute
-    return <a {...props} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2" />
+    // In-page links (GFM footnotes and their back-references) stay in this tab.
+    const external = !props.href?.startsWith('#')
+    return (
+      <a
+        {...props}
+        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className="text-primary underline underline-offset-2"
+      />
+    )
   },
   pre: ({ node }) => <CodeBlock node={node as HastNode | undefined} />,
 }
@@ -77,7 +85,11 @@ const prose = [
   '[&_:not(pre)>code]:rounded-sm [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.9em]',
 ].join(' ')
 
-export function Preview({ markdown, ref }: { markdown: string; ref?: Ref<HTMLDivElement> }) {
+/**
+ * Memoized: parsing is the expensive part, and Tool passes a deferred value, so an urgent
+ * re-render on each keystroke must skip this subtree for typing to stay responsive.
+ */
+export const Preview = memo(function Preview({ markdown, ref }: { markdown: string; ref?: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className={prose}>
       <Markdown remarkPlugins={[remarkGfm]} components={components} urlTransform={urlTransform}>
@@ -85,4 +97,4 @@ export function Preview({ markdown, ref }: { markdown: string; ref?: Ref<HTMLDiv
       </Markdown>
     </div>
   )
-}
+})
