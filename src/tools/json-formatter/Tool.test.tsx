@@ -36,3 +36,19 @@ it('unescapes stringified JSON and says so', async () => {
   await user.paste('{"a":1}')
   expect(screen.queryByText('Unescaped from a JSON string')).toBeNull()
 })
+
+it('repairs and expands log JSON and says so', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  await user.click(screen.getByLabelText('JSON'))
+  await user.paste('{"payload":"{\\\\"status\\\\":\\\\"active\\\\"}"}')
+  expect(screen.getByRole('region', { name: 'Formatted' }).textContent).toBe(
+    '{\n  "payload": {\n    "status": "active"\n  }\n}',
+  )
+  expect(screen.getByText('Repaired escaping')).toBeInTheDocument()
+  expect(screen.getByText('Expanded JSON inside strings')).toBeInTheDocument()
+  await user.clear(screen.getByLabelText('JSON'))
+  await user.paste('{"a":1}')
+  expect(screen.queryByText('Repaired escaping')).toBeNull()
+  expect(screen.queryByText('Expanded JSON inside strings')).toBeNull()
+})
