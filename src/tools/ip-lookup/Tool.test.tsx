@@ -86,8 +86,8 @@ it('looks up on click', async () => {
   await respond()
   expect(await screen.findByText(/San Jose, California, United States 🇺🇸/)).toBeInTheDocument()
   expect(screen.getByText(/AS15169/)).toBeInTheDocument()
-  expect(screen.getByRole('textbox', { name: 'Raw JSON' }).textContent).toContain('"asn": 15169')
-  expect(screen.getByRole('textbox', { name: 'Raw JSON' }).querySelector('.text-primary')).not.toBeNull()
+  expect(screen.getByRole('region', { name: 'Raw JSON' }).textContent).toContain('"asn": 15169')
+  expect(screen.getByRole('region', { name: 'Raw JSON' }).querySelector('.text-primary')).not.toBeNull()
 })
 
 it('looks up when Enter is pressed in the field', async () => {

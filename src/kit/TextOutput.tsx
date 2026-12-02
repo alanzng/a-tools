@@ -74,11 +74,18 @@ export function JsonOutput({ label, value, rows = 10 }: { label: string; value: 
         <CopyButton value={value} />
       </div>
       <pre
+        // A focusable, labelled region rather than a textbox: there is no caret, so screen
+        // readers should read it in browse mode instead of switching to focus mode.
         tabIndex={0}
-        role="textbox"
-        aria-readonly="true"
-        aria-multiline="true"
+        role="region"
         aria-labelledby={labelId}
+        onKeyDown={(e) => {
+          // Without a caret, Ctrl/Cmd+A would select the whole page; keep it to the JSON.
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') {
+            e.preventDefault()
+            window.getSelection()?.selectAllChildren(e.currentTarget)
+          }
+        }}
         style={rowsHeight(rows)}
         className={`${multiLineField} overflow-auto whitespace-pre outline-none`}
       >
