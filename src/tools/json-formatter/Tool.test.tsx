@@ -18,3 +18,21 @@ it('formats as you type and reports errors with a position', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent(/Line 1, column 7/)
   expect(screen.getByLabelText('Formatted')).toHaveValue('')
 })
+
+it('unescapes stringified JSON and says so', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  await user.click(screen.getByLabelText('JSON'))
+  await user.paste('{\\"hello\\":[\\"world\\"]}')
+  expect(screen.getByRole('region', { name: 'Formatted' }).textContent).toBe(
+    '{\n  "hello": [\n    "world"\n  ]\n}',
+  )
+  expect(screen.getByText('Unescaped from a JSON string')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
+  await user.click(screen.getByRole('radio', { name: 'Minify' }))
+  expect(screen.getByLabelText('Formatted')).toHaveValue('{"hello":["world"]}')
+  expect(screen.getByText('Unescaped from a JSON string')).toBeInTheDocument()
+  await user.clear(screen.getByLabelText('JSON'))
+  await user.paste('{"a":1}')
+  expect(screen.queryByText('Unescaped from a JSON string')).toBeNull()
+})

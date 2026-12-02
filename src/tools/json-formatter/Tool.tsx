@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { JsonOutput, OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
 import tool from './index'
-import { formatJson, type JsonStyle } from './logic'
+import { formatEscapedJson, type JsonStyle } from './logic'
 
 const STYLES: Array<{ value: JsonStyle; label: string }> = [
   { value: '2', label: '2 spaces' },
@@ -18,11 +18,12 @@ export default function Tool() {
   // Formatting a large document on every keystroke would make typing lag; React formats the
   // latest input when it has time and keeps the field itself responsive.
   const deferred = useDeferredValue(input)
-  const result = formatJson(deferred, style)
+  const { result, layers } = formatEscapedJson(deferred, style)
 
   return (
     <ToolPage tool={tool}>
       <OptionSelect label="Style" value={style} onChange={setStyle} options={STYLES} />
+      {layers > 0 && <p className="text-xs text-muted-foreground">Unescaped from a JSON string</p>}
       <Panels>
         <TextInput
           label="JSON"
