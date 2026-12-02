@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react'
-import { OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
+import { JsonOutput, OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
 import tool from './index'
 import { formatJson, type JsonStyle } from './logic'
 
@@ -31,7 +31,11 @@ export default function Tool() {
           autoFocus
           error={result.ok ? null : result.error}
         />
-        <TextOutput label="Formatted" value={result.ok ? result.value : ''} wrap={style === 'minify'} />
+        {style === 'minify' ? (
+          <TextOutput label="Formatted" value={result.ok ? result.value : ''} />
+        ) : (
+          <JsonOutput label="Formatted" value={result.ok ? result.value : ''} />
+        )}
       </Panels>
     </ToolPage>
   )

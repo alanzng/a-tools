@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Panels, Stack, TextInput, TextOutput, ToolPage, relativeTime, useNow } from '@/kit'
+import { JsonOutput, Panels, Stack, TextInput, TextOutput, ToolPage, relativeTime, useNow } from '@/kit'
 import tool from './index'
 import { decodeJwt, timeClaims, tokenStatus, type TokenStatus } from './logic'
 
@@ -37,9 +37,9 @@ export default function Tool() {
               <span className={`font-semibold ${badge.className}`}>{badge.text}</span>
             </div>
           ) : null}
-          <TextOutput label="Header" value={decoded?.headerJson ?? ''} rows={5} wrap={false} />
+          <JsonOutput label="Header" value={decoded?.headerJson ?? ''} rows={5} />
           <div className="flex flex-col gap-2">
-            <TextOutput label="Payload" value={decoded?.payloadJson ?? ''} rows={8} wrap={false} />
+            <JsonOutput label="Payload" value={decoded?.payloadJson ?? ''} rows={8} />
             {claims.length > 0 ? (
               <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {claims.map((c) => (

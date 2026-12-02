@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { CopyButton } from './CopyButton'
+import { jsonSegments } from './jsonSegments'
 import { fieldText, multiLineField, noGrammarCheck, rowsHeight } from './TextInput'
 
 export function TextOutput({
@@ -39,6 +40,57 @@ export function TextOutput({
         {...noGrammarCheck}
         className={`${multiLineField} ${wrap ? '' : 'overflow-x-auto whitespace-pre'}`}
       />
+    </div>
+  )
+}
+
+/** Above this many characters JSON is shown without key colours, so huge output stays fast. */
+const HIGHLIGHT_LIMIT = 200_000
+
+/**
+ * Read-only formatted JSON with object keys in the accent colour. Same frame, sizing and copy
+ * button as TextOutput; lines never wrap, so indentation stays intact and long lines scroll.
+ */
+export function JsonOutput({ label, value, rows = 10 }: { label: string; value: string; rows?: number }) {
+  const labelId = useId()
+  const body =
+    value.length > HIGHLIGHT_LIMIT
+      ? value
+      : jsonSegments(value).map((s, i) =>
+          s.key ? (
+            <span key={i} className="text-primary">
+              {s.text}
+            </span>
+          ) : (
+            s.text
+          ),
+        )
+  return (
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-0.5">
+        <span id={labelId} className="text-xs font-semibold text-muted-foreground">
+          {label}
+        </span>
+        <CopyButton value={value} />
+      </div>
+      <pre
+        // A focusable, labelled region rather than a textbox: there is no caret, so screen
+        // readers should read it in browse mode instead of switching to focus mode.
+        tabIndex={0}
+        role="region"
+        aria-labelledby={labelId}
+        onKeyDown={(e) => {
+          // Without a caret, Ctrl/Cmd+A would select the whole page; keep it to the JSON.
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') {
+            e.preventDefault()
+            window.getSelection()?.selectAllChildren(e.currentTarget)
+          }
+        }}
+        style={rowsHeight(rows)}
+        className={`${multiLineField} overflow-auto whitespace-pre outline-none`}
+      >
+        {body}
+      </pre>
     </div>
   )
 }

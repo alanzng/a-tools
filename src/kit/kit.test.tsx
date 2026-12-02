@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Star } from 'lucide-react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CopyButton,
+  JsonOutput,
   OptionNumber,
   OptionSelect,
   OptionToggle,
@@ -332,5 +333,47 @@ describe('offsetOf', () => {
   })
   it('clamps positions past the end', () => {
     expect(offsetOf('ab', 9, 9)).toBe(2)
+  })
+})
+
+describe('JsonOutput', () => {
+  it('colours keys only and keeps the exact text', () => {
+    const value = '{\n  "name": "Alice"\n}'
+    render(<JsonOutput label="Formatted" value={value} />)
+    const box = screen.getByRole('region', { name: 'Formatted' })
+    expect(box).toHaveAttribute('tabindex', '0')
+    expect(box.textContent).toBe(value)
+    expect([...box.querySelectorAll('.text-primary')].map((e) => e.textContent)).toEqual(['"name"'])
+  })
+
+  it('renders plain text above 200,000 characters', () => {
+    const value = `{"k": "${'x'.repeat(200_000)}"}`
+    render(<JsonOutput label="Big" value={value} />)
+    const box = screen.getByRole('region', { name: 'Big' })
+    expect(box.querySelector('.text-primary')).toBeNull()
+    expect(box.textContent).toBe(value)
+  })
+
+  it('with an empty value is labelled and Copy is disabled', () => {
+    render(<JsonOutput label="Empty" value="" />)
+    expect(screen.getByRole('region', { name: 'Empty' }).textContent).toBe('')
+    expect(screen.getByRole('button', { name: /copy/i })).toBeDisabled()
+  })
+
+  it('Ctrl/Cmd+A selects only the JSON, not the whole page', () => {
+    const value = '{\n  "a": 1\n}'
+    render(
+      <>
+        <p>page text</p>
+        <JsonOutput label="Sel" value={value} />
+      </>,
+    )
+    const box = screen.getByRole('region', { name: 'Sel' })
+    box.focus()
+    fireEvent.keyDown(box, { key: 'a', metaKey: true })
+    expect(window.getSelection()?.toString()).toBe(value)
+    window.getSelection()?.removeAllRanges()
+    fireEvent.keyDown(box, { key: 'a', ctrlKey: true })
+    expect(window.getSelection()?.toString()).toBe(value)
   })
 })

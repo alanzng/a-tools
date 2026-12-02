@@ -3,9 +3,9 @@ import { BadgeCheck, ExternalLink } from 'lucide-react'
 import {
   Button,
   ErrorNote,
+  JsonOutput,
   Stack,
   TextInput,
-  TextOutput,
   ToolPage,
   formatJson,
   type ToolError,
@@ -183,7 +183,7 @@ export default function Tool() {
                   </div>
                 ))}
               </dl>
-              <TextOutput label="Raw JSON" value={shown.json} rows={12} wrap={false} />
+              <JsonOutput label="Raw JSON" value={shown.json} rows={12} />
             </>
           ) : null}
         </div>
