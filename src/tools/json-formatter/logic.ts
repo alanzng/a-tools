@@ -32,15 +32,13 @@ function unescapeOnce(text: string): string | null {
 
 const isContainer = (text: string) => /^\s*[[{]/.test(text)
 
+type Attempt = { result: Result<string>; layers: number }
+
 /**
- * Formats JSON, first unescaping JSON that was logged as a string (`{\"a\":1}`, `"{\"a\":1}"`,
- * or escaped several times). `layers` is how many string layers were removed. When no layer
- * yields valid JSON, the original input's result (and error position) is returned.
+ * Formats JSON as is, or after removing up to MAX_LAYERS layers of string escaping. A valid
+ * top-level string that hides no JSON formats as is. Null when nothing formats.
  */
-export function formatEscapedJson(
-  input: string,
-  style: JsonStyle,
-): { result: Result<string>; layers: number } {
+function tryStrict(input: string, style: JsonStyle): Attempt | null {
   const original = formatJson(input, style)
   if (original.ok && !input.trim().startsWith('"')) return { result: original, layers: 0 }
   let text = input
@@ -52,5 +50,32 @@ export function formatEscapedJson(
     const result = formatJson(text, style)
     if (result.ok) return { result, layers: layer }
   }
-  return { result: original, layers: 0 }
+  return original.ok ? { result: original, layers: 0 } : null
+}
+
+export interface EscapedFormat {
+  result: Result<string>
+  /** String layers removed. */
+  layers: number
+  /** True when a dropped or extra backslash before a quote had to be repaired. */
+  repaired: boolean
+  /** Strings whose JSON content was expanded in place. */
+  expanded: number
+}
+
+/**
+ * Formats JSON, first unescaping JSON that was logged as a string (`{\"a\":1}`, `"{\"a\":1}"`,
+ * or escaped several times). Only when that fails, retries with every `\\"` read as `\"`, then as
+ * `\\\"` (a backslash lost when log text is copied). When nothing works, the original input's
+ * result (and error position) is returned.
+ */
+export function formatEscapedJson(input: string, style: JsonStyle): EscapedFormat {
+  const done = (a: Attempt, repaired: boolean): EscapedFormat => ({ ...a, repaired, expanded: 0 })
+  const strict = tryStrict(input, style)
+  if (strict) return done(strict, false)
+  for (const fix of ['\\"', '\\\\\\"']) {
+    const repaired = tryStrict(input.replaceAll('\\\\"', fix), style)
+    if (repaired) return done(repaired, true)
+  }
+  return done({ result: formatJson(input, style), layers: 0 }, false)
 }
