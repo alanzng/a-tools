@@ -42,12 +42,37 @@ const PAIRS = [
   ['--primary-foreground', '--primary'], ['--primary', '--card'], ['--success', '--card'], ['--destructive', '--card'],
   ['--sidebar-accent-foreground', '--sidebar-accent'],
   ['--foreground', '--muted'], ['--muted-foreground', '--muted'],
+  ['--success', '--background'], ['--destructive', '--background'],
 ]
 
 describe.each(['light', 'dark'])('%s theme', (mode) => {
   const theme = tokens[mode] ?? {}
   it.each(PAIRS)('%s on %s meets 4.5:1', (fg, bg) => {
     expect(contrast(theme[fg] ?? '', theme[bg] ?? '')).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+/** `fg` drawn at `alpha` over `bg`, as Tailwind's `bg-x/NN` renders it. */
+function mix(fg: string, bg: string, alpha: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16)
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(ch(fg, i) * alpha + ch(bg, i) * (1 - alpha)).toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+// Text diff tints: text on a tinted row or word sits on the token mixed over the card.
+const TINTS: Array<[string, string, number]> = [
+  ['--foreground', '--destructive', 0.25], ['--foreground', '--success', 0.25],
+  ['--destructive', '--destructive', 0.08], ['--success', '--success', 0.08],
+  ['--foreground', '--destructive', 0.08], ['--foreground', '--success', 0.08],
+  ['--muted-foreground', '--destructive', 0.08], ['--muted-foreground', '--success', 0.08],
+]
+
+describe.each(['light', 'dark'])('%s theme tints', (mode) => {
+  const theme = tokens[mode] ?? {}
+  it.each(TINTS)('%s on %s at %s over card meets 4.5:1', (fg, tint, alpha) => {
+    const bg = mix(theme[tint] ?? '', theme['--card'] ?? '', alpha)
+    expect(contrast(theme[fg] ?? '', bg)).toBeGreaterThanOrEqual(4.5)
   })
 })
 

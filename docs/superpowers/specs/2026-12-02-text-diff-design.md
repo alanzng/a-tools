@@ -18,7 +18,7 @@ real value changes show.
   marker. On lines that were edited, the changed words get a stronger highlight.
 - Summary counts `+N −M` (added and removed lines).
 - Options, persisted with `useToolOption`, both off by default:
-  - **Ignore whitespace**: whitespace-only differences don't count.
+  - **Ignore whitespace**: whitespace-only differences don't count. Lines are compared with all whitespace removed; each column still shows its own text.
   - **Normalize JSON**: both sides are parsed as JSON, object keys are sorted at every level, and the result
     is printed with a 2-space indent before diffing.
 - Live update as you type. If either input is empty, show no diff and no error. If the texts are identical,
@@ -80,8 +80,16 @@ The user picked A.
   columns, each side holding a line number and text, or nothing. Each row has a kind: `same`, `removed`,
   `added` or `changed`. `changed` rows carry word-level segments for both sides. It also returns the
   `added`/`removed` line counts.
-- **Pairing:** a run of removed lines directly followed by a run of added lines is paired line by line as
-  `changed` rows. Leftovers become `removed` rows (right side blank) or `added` rows (left side blank).
+- **Pairing:** within a block of removed lines followed by added lines, each removed line pairs as a
+  `changed` row with the next added line at least 50% similar to it (characters kept by a word diff).
+  Added lines skipped on the way become `added` rows (left side blank); removed lines with no match become
+  `removed` rows (right side blank). Blocks needing more than 10 000 comparisons pair by position instead.
+  *Revised during implementation:* pairing purely by position showed unrelated lines as edits.
+
+**Time budget:** diffing never freezes the page. One diff gets 1 second in all, using jsdiff's `timeout`.
+If the line diff runs out, the tool shows an inline error: "The texts are too different to compare quickly.
+Try Normalize JSON, or compare smaller parts." If word detail runs out, paired lines are marked as changed
+as a whole, and unpaired candidates aren't compared. *Added after the final review.*
 
 **Normalize JSON errors** name the side and position, for example
 `Changed: Unexpected token at line 3, column 5`. They show inline through the `error` prop, and no diff is
