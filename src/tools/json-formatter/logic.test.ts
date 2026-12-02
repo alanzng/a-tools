@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ok } from '@/kit'
-import { formatEscapedJson, formatJson } from './logic'
+import { expandNested, formatEscapedJson, formatJson, type JsonStyle } from './logic'
 
 const src = '{"a":[1,2,{"b":null}],"c":"x","d":{},"e":[]}'
 it('formats with 2 spaces', () =>
@@ -108,12 +108,13 @@ it('repairs a dropped backslash inside escaped JSON', () =>
     repaired: true,
     expanded: 0,
   }))
-it('repairs over-escaped quotes inside a string value', () => {
-  const r = fmt('{"payload":"{\\\\"status\\\\":\\\\"active\\\\",\\\\"role\\\\":\\\\"admin\\\\"}"}')
-  expect(r.result.ok).toBe(true)
-  expect(r.repaired).toBe(true)
-  expect(r.layers).toBe(0)
-})
+it('repairs over-escaped quotes inside a string value and expands it', () =>
+  expect(fmt('{"payload":"{\\\\"status\\\\":\\\\"active\\\\",\\\\"role\\\\":\\\\"admin\\\\"}"}')).toEqual({
+    result: ok('{"payload":{"status":"active","role":"admin"}}'),
+    layers: 0,
+    repaired: true,
+    expanded: 1,
+  }))
 it('never repairs input that already formats', () =>
   expect(fmt('{"p":"a\\\\"}')).toEqual({ result: ok('{"p":"a\\\\"}'), layers: 0, repaired: false, expanded: 0 }))
 it('keeps the original error when no repair helps', () => {
@@ -121,4 +122,57 @@ it('keeps the original error when no repair helps', () => {
   expect(r.repaired).toBe(false)
   expect(r.result).toEqual(formatJson('{"a":"x\\\\", }', 'minify'))
   expect(r.result.ok).toBe(false)
+})
+
+describe('expandNested', () => {
+  const ex = (s: string, style: JsonStyle = '2') => {
+    const formatted = formatJson(s, style)
+    if (!formatted.ok) throw new Error(formatted.error.message)
+    return expandNested(formatted.value, style)
+  }
+  const str = (v: unknown) => JSON.stringify(v)
+
+  it('expands a string value in an object', () =>
+    expect(ex('{"p":"{\\"a\\":1}"}')).toEqual({ text: '{\n  "p": {\n    "a": 1\n  }\n}', expanded: 1 }))
+
+  it('expands inside arrays', () => expect(ex('["[1,2]"]').text).toBe('[\n  [\n    1,\n    2\n  ]\n]'))
+
+  it('expands two levels deep', () =>
+    expect(ex(str({ p: str({ a: str({ b: 1 }) }) }), 'minify')).toEqual({ text: '{"p":{"a":{"b":1}}}', expanded: 2 }))
+
+  it('stops at depth 3', () => {
+    const r = ex(str({ p: str({ c: str({ a: str({ b: str({ x: 1 }) }) }) }) }), 'minify')
+    expect(r.text).toBe('{"p":{"c":{"a":{"b":"{\\"x\\":1}"}}}}')
+    expect(r.expanded).toBe(3)
+  })
+
+  it('indents with tabs and 4 spaces', () => {
+    expect(ex('{"p":"{\\"a\\":1}"}', 'tab').text).toBe('{\n\t"p": {\n\t\t"a": 1\n\t}\n}')
+    expect(ex('{"p":"{\\"a\\":1}"}', '4').text).toBe('{\n    "p": {\n        "a": 1\n    }\n}')
+  })
+
+  it('keeps minify on one line', () => expect(ex('{"p":"{\\"a\\":1}"}', 'minify').text).toBe('{"p":{"a":1}}'))
+
+  it('keeps big numbers', () =>
+    expect(ex('{"p":"{\\"id\\":12345678901234567890}"}', 'minify').text).toBe('{"p":{"id":12345678901234567890}}'))
+
+  it('leaves strings that are not JSON alone', () => {
+    for (const v of ['"{oops"', '"[not json"', '"42"', '"hello"', '" "']) {
+      const doc = `{"p":${v}}`
+      expect(ex(doc, 'minify')).toEqual({ text: doc, expanded: 0 })
+    }
+  })
+
+  it('never expands keys', () => {
+    const doc = '{"{\\"k\\":1}":1}'
+    expect(ex(doc, 'minify')).toEqual({ text: doc, expanded: 0 })
+  })
+
+  it('is reported by formatEscapedJson', () =>
+    expect(formatEscapedJson('{"p":"{\\"a\\":1}"}', 'minify')).toEqual({
+      result: ok('{"p":{"a":1}}'),
+      layers: 0,
+      repaired: false,
+      expanded: 1,
+    }))
 })

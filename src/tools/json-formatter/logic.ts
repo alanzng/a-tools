@@ -1,4 +1,4 @@
-import { formatJson, type JsonStyle, type Result } from '@/kit'
+import { formatJson, ok, type JsonStyle, type Result } from '@/kit'
 
 export { formatJson, type JsonStyle } from '@/kit'
 
@@ -70,7 +70,11 @@ export interface EscapedFormat {
  * result (and error position) is returned.
  */
 export function formatEscapedJson(input: string, style: JsonStyle): EscapedFormat {
-  const done = (a: Attempt, repaired: boolean): EscapedFormat => ({ ...a, repaired, expanded: 0 })
+  const done = (a: Attempt, repaired: boolean): EscapedFormat => {
+    if (!a.result.ok) return { ...a, repaired, expanded: 0 }
+    const { text, expanded } = expandNested(a.result.value, style)
+    return { result: ok(text), layers: a.layers, repaired, expanded }
+  }
   const strict = tryStrict(input, style)
   if (strict) return done(strict, false)
   for (const fix of ['\\"', '\\\\\\"']) {
@@ -78,4 +82,60 @@ export function formatEscapedJson(input: string, style: JsonStyle): EscapedForma
     if (repaired) return done(repaired, true)
   }
   return done({ result: formatJson(input, style), layers: 0 }, false)
+}
+
+// Expansion stops this many strings deep; it also bounds the work per keystroke.
+const MAX_DEPTH = 3
+// Matches formatJson's limit on added whitespace; an expansion past it is skipped.
+const MAX_OUTPUT = 2 ** 26
+
+/** The string token's JSON content formatted (and itself expanded), or null if it holds none. */
+function expandString(token: string, style: JsonStyle, depth: number): { text: string; expanded: number } | null {
+  let decoded: unknown
+  try {
+    // A single string literal: decoding it can't alter any number in the document.
+    decoded = JSON.parse(token)
+  } catch {
+    return null
+  }
+  if (typeof decoded !== 'string' || !isContainer(decoded)) return null
+  const formatted = formatJson(decoded.trim(), style)
+  if (!formatted.ok) return null
+  return depth < MAX_DEPTH ? expandNested(formatted.value, style, depth + 1) : { text: formatted.value, expanded: 0 }
+}
+
+/**
+ * Replaces each string value (never a key) whose content is a JSON object or array with that JSON,
+ * formatted in the same style and indented to the line it sits on. `expanded` counts every string
+ * replaced, at any depth.
+ */
+export function expandNested(formatted: string, style: JsonStyle, depth = 1): { text: string; expanded: number } {
+  const n = formatted.length
+  let out = ''
+  let copied = 0
+  let expanded = 0
+  let i = 0
+  while (i < n) {
+    if (formatted[i] !== '"') {
+      i++
+      continue
+    }
+    const start = i
+    i++
+    while (i < n && formatted[i] !== '"') i += formatted[i] === '\\' ? 2 : 1
+    i = Math.min(n, i + 1)
+    let j = i
+    while (j < n && ' \t\n\r'.includes(formatted[j] as string)) j++
+    if (formatted[j] === ':') continue
+    const inner = expandString(formatted.slice(start, i), style, depth)
+    if (!inner) continue
+    const lineStart = formatted.lastIndexOf('\n', start - 1) + 1
+    const indent = /^[\t ]*/.exec(formatted.slice(lineStart, start))?.[0] ?? ''
+    const text = inner.text.replace(/\n/g, `\n${indent}`)
+    if (out.length + text.length + (n - i) > MAX_OUTPUT) continue
+    out += formatted.slice(copied, start) + text
+    copied = i
+    expanded += 1 + inner.expanded
+  }
+  return { text: out + formatted.slice(copied), expanded }
 }
