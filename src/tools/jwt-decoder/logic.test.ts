@@ -103,7 +103,7 @@ describe('subjectClaim', () => {
     { sub: true },
     { sub: ['a'] },
     { sub: { id: 1 } },
-    { sub: 12345678901234567890 },
+    JSON.parse('{"sub":12345678901234567890}') as unknown,
     { sub: 1.5 },
     null,
     'sub',

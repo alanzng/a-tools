@@ -43,3 +43,24 @@ it('says the signature is not verified', async () => {
   expect(screen.getByText(/signature is not verified/)).toBeInTheDocument()
   expect(screen.getByText('No expiry (exp) claim')).toBeInTheDocument()
 })
+
+it('copies the bare sub with one click', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  await user.click(screen.getByLabelText('Token'))
+  await user.paste(T)
+  await user.click(screen.getByRole('button', { name: 'Copy sub' }))
+  expect(await navigator.clipboard.readText()).toBe('1234567890')
+})
+
+it('hides the sub row when the token has no sub', async () => {
+  const user = userEvent.setup()
+  const p = btoa('{"name":"x"}').replace(/=+$/, '')
+  render(<Tool />)
+  await user.click(screen.getByLabelText('Token'))
+  await user.paste(T)
+  expect(screen.getByRole('button', { name: 'Copy sub' })).toBeInTheDocument()
+  await user.clear(screen.getByLabelText('Token'))
+  await user.paste(`eyJhbGciOiJub25lIn0.${p}.`)
+  expect(screen.queryByRole('button', { name: 'Copy sub' })).not.toBeInTheDocument()
+})
