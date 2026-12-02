@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ok } from '@/kit'
-import { normalizeJson } from './logic'
+import { diffTexts, normalizeJson } from './logic'
 
 describe('normalizeJson', () => {
   it('sorts keys at every level and indents by 2', () => {
@@ -53,5 +53,99 @@ describe('normalizeJson', () => {
   it('returns an error instead of throwing on very deep nesting', () => {
     const r = normalizeJson('['.repeat(100_000) + ']'.repeat(100_000))
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('diffTexts', () => {
+  const d = (a: string, b: string, ignoreWhitespace = false) => diffTexts(a, b, { ignoreWhitespace })
+  const kinds = (a: string, b: string, ignoreWhitespace = false) =>
+    d(a, b, ignoreWhitespace).rows.map((r) => r.kind)
+  const joined = (side: { segments?: Array<{ text: string }> } | null) =>
+    side?.segments?.map((s) => s.text).join('')
+
+  it('marks identical texts as all same', () => {
+    expect(d('a\nb', 'a\nb')).toEqual({
+      rows: [
+        { kind: 'same', left: { line: 1, text: 'a' }, right: { line: 1, text: 'a' } },
+        { kind: 'same', left: { line: 2, text: 'b' }, right: { line: 2, text: 'b' } },
+      ],
+      added: 0,
+      removed: 0,
+      newline: null,
+    })
+  })
+
+  it('returns no rows for two empty texts', () => {
+    expect(d('', '').rows).toEqual([])
+  })
+
+  it('shows added lines with an empty left side', () => {
+    const r = d('a', 'a\nb')
+    expect(r.rows[1]).toEqual({ kind: 'added', left: null, right: { line: 2, text: 'b' } })
+    expect(r.added).toBe(1)
+    expect(r.removed).toBe(0)
+  })
+
+  it('shows removed lines with an empty right side', () => {
+    const r = d('a\nb', 'b')
+    expect(r.rows).toEqual([
+      { kind: 'removed', left: { line: 1, text: 'a' }, right: null },
+      { kind: 'same', left: { line: 2, text: 'b' }, right: { line: 1, text: 'b' } },
+    ])
+    expect(r.removed).toBe(1)
+  })
+
+  it('pairs an edited line and marks the changed words', () => {
+    const r = d('port: 8080', 'port: 9090')
+    expect(r.rows).toHaveLength(1)
+    const row = r.rows[0]
+    expect(row?.kind).toBe('changed')
+    expect(row?.left?.segments).toEqual([
+      { text: 'port: ', changed: false },
+      { text: '8080', changed: true },
+    ])
+    expect(row?.right?.segments?.at(-1)).toEqual({ text: '9090', changed: true })
+    expect(r.added).toBe(1)
+    expect(r.removed).toBe(1)
+  })
+
+  it('pairs line by line and leaves extras unpaired', () => {
+    expect(kinds('a\nx\ny\nb', 'a\nz\nb')).toEqual(['same', 'changed', 'removed', 'same'])
+  })
+
+  it('treats CRLF and LF as equal', () => {
+    const r = d('a\r\nb\r\n', 'a\nb\n')
+    expect(r.rows.map((x) => x.kind)).toEqual(['same', 'same'])
+    expect(r.newline).toBeNull()
+  })
+
+  it('reports when only one side ends with a newline', () => {
+    const r = d('a\nb\n', 'a\nb')
+    expect(r.rows.map((x) => x.kind)).toEqual(['same', 'same'])
+    expect(r.newline).toBe('original-only')
+    expect(d('a\nb', 'a\nb\n').newline).toBe('changed-only')
+  })
+
+  it('keeps each side’s own text when ignoring whitespace', () => {
+    const r = d('a:\n  b: 1', 'a:\n    b: 1', true)
+    expect(r.rows.map((x) => x.kind)).toEqual(['same', 'same'])
+    expect(r.rows[1]?.left?.text).toBe('  b: 1')
+    expect(r.rows[1]?.right?.text).toBe('    b: 1')
+    expect(kinds('a:\n  b: 1', 'a:\n    b: 1')).toEqual(['same', 'changed'])
+  })
+
+  it('rebuilds each non-ASCII line exactly from its segments', () => {
+    const row = d('名前: café 🎉', '名前: cafè 🎉').rows[0]
+    expect(row?.kind).toBe('changed')
+    expect(joined(row?.left ?? null)).toBe('名前: café 🎉')
+    expect(joined(row?.right ?? null)).toBe('名前: cafè 🎉')
+  })
+
+  it('handles 5 000-line inputs', () => {
+    const a = Array.from({ length: 5000 }, (_, i) => `line ${i}`)
+    const b = a.map((l, i) => (i % 100 === 0 ? `${l} changed` : l))
+    const r = d(a.join('\n'), b.join('\n'))
+    expect(r.added).toBe(50)
+    expect(r.removed).toBe(50)
   })
 })
