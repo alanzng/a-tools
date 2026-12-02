@@ -114,9 +114,12 @@ export function expandNested(formatted: string, style: JsonStyle, depth = 1): { 
   let out = ''
   let copied = 0
   let expanded = 0
+  // Start of the current line, tracked as we go (formatted output has no raw newline in a string).
+  let lineStart = 0
   let i = 0
   while (i < n) {
     if (formatted[i] !== '"') {
+      if (formatted[i] === '\n') lineStart = i + 1
       i++
       continue
     }
@@ -129,10 +132,11 @@ export function expandNested(formatted: string, style: JsonStyle, depth = 1): { 
     if (formatted[j] === ':') continue
     const inner = expandString(formatted.slice(start, i), style, depth)
     if (!inner) continue
-    const lineStart = formatted.lastIndexOf('\n', start - 1) + 1
     const indent = /^[\t ]*/.exec(formatted.slice(lineStart, start))?.[0] ?? ''
-    const text = inner.text.replace(/\n/g, `\n${indent}`)
-    if (out.length + text.length + (n - i) > MAX_OUTPUT) continue
+    // Check the size before re-indenting: building an oversized string would throw.
+    const newlines = indent === '' ? 0 : inner.text.split('\n').length - 1
+    if (out.length + inner.text.length + newlines * indent.length + (n - i) > MAX_OUTPUT) continue
+    const text = indent === '' ? inner.text : inner.text.replace(/\n/g, `\n${indent}`)
     out += formatted.slice(copied, start) + text
     copied = i
     expanded += 1 + inner.expanded

@@ -168,6 +168,23 @@ describe('expandNested', () => {
     expect(ex(doc, 'minify')).toEqual({ text: doc, expanded: 0 })
   })
 
+  it('leaves a string as is when its expansion would be too large, instead of throwing', () => {
+    const inner = JSON.stringify('[' + '1,'.repeat(100_000) + '1]')
+    const doc = '['.repeat(3000) + inner + ']'.repeat(3000)
+    let r: ReturnType<typeof formatEscapedJson> | undefined
+    expect(() => (r = formatEscapedJson(doc, '2'))).not.toThrow()
+    expect(r?.result.ok).toBe(true)
+    expect(r?.expanded).toBe(0)
+  })
+
+  it('stays linear in Minify with many expandable strings', () => {
+    const doc = JSON.stringify(Array.from({ length: 20_000 }, () => JSON.stringify({ a: 1 })))
+    const start = performance.now()
+    const r = formatEscapedJson(doc, 'minify')
+    expect(performance.now() - start).toBeLessThan(500)
+    expect(r.expanded).toBe(20_000)
+  })
+
   it('is reported by formatEscapedJson', () =>
     expect(formatEscapedJson('{"p":"{\\"a\\":1}"}', 'minify')).toEqual({
       result: ok('{"p":{"a":1}}'),
