@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
+# Deploy only when a version tag (e.g. v1.2.0) is pushed, or by hand from the Actions tab.
 on:
   push:
-    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
