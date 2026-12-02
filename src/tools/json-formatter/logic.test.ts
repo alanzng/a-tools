@@ -87,3 +87,12 @@ it('leaves valid JSON and non-JSON strings alone', () => {
 it('reports the original error for broken escaped input', () =>
   expect(fmt('{\\"a\\":}')).toEqual({ result: formatJson('{\\"a\\":}', 'minify'), layers: 0 }))
 it('gives empty output for empty input', () => expect(fmt('')).toEqual({ result: ok(''), layers: 0 }))
+it('unescapes JSON stringified twice, with or without its outer quotes', () => {
+  const twice = JSON.stringify(JSON.stringify('{"a":1}'))
+  expect(fmt(twice)).toEqual({ result: ok('{"a":1}'), layers: 2 })
+  expect(fmt(twice.slice(1, -1))).toEqual({ result: ok('{"a":1}'), layers: 2 })
+  expect(fmt(JSON.stringify('"hello"'))).toEqual({
+    result: formatJson(JSON.stringify('"hello"'), 'minify'),
+    layers: 0,
+  })
+})

@@ -9,7 +9,7 @@ const MAX_LAYERS = 3
  * Decodes one layer of string escaping: the text is taken as a JSON string literal (with or
  * without its surrounding quotes). Only a string literal is ever passed to JSON.parse, so number
  * tokens in the decoded JSON stay exactly as written. Returns null unless the result looks like a
- * JSON object or array.
+ * JSON object or array, or is itself a quoted string (a further layer).
  */
 function unescapeOnce(text: string): string | null {
   const t = text.trim()
@@ -26,8 +26,11 @@ function unescapeOnce(text: string): string | null {
     return null
   }
   if (typeof decoded !== 'string') return null
-  return /^\s*[[{]/.test(decoded) ? decoded : null
+  // A quoted result is another string layer (JSON stringified twice); keep peeling it.
+  return /^\s*[[{"]/.test(decoded) ? decoded : null
 }
+
+const isContainer = (text: string) => /^\s*[[{]/.test(text)
 
 /**
  * Formats JSON, first unescaping JSON that was logged as a string (`{\"a\":1}`, `"{\"a\":1}"`,
@@ -45,6 +48,7 @@ export function formatEscapedJson(
     const next = unescapeOnce(text)
     if (next === null) break
     text = next
+    if (!isContainer(text)) continue
     const result = formatJson(text, style)
     if (result.ok) return { result, layers: layer }
   }

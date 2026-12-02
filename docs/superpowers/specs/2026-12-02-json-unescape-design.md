@@ -38,8 +38,9 @@ the text to format and how many times it was unescaped:
    - otherwise, treat the trimmed input as the contents of a string literal and decode
      `'"' + trimmed + '"'`.
 
-   Decoding uses `JSON.parse` on the string literal only. The result is accepted only when it
-   starts with `{` or `[` after trimming.
+   Decoding uses `JSON.parse` on the string literal only. A decoded layer that starts with `"`
+   (JSON stringified twice) goes on to the next layer. The result is accepted only when it
+   starts with `{` or `[` after trimming and formats successfully.
 3. Repeat step 2 while the result is still not valid JSON, at most 3 layers in total.
 4. If no layer gives valid JSON, report the **original** input's error and position, exactly as
    today. "Go to error" still points into what the user pasted.
