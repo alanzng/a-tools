@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { ok } from '@/kit'
-import { formatJson } from './logic'
+import { formatEscapedJson, formatJson } from './logic'
 
 const src = '{"a":[1,2,{"b":null}],"c":"x","d":{},"e":[]}'
 it('formats with 2 spaces', () =>
@@ -57,3 +57,33 @@ it('reports an error instead of throwing when indentation would make the output 
   expect(r.ok).toBe(false)
   if (!r.ok) expect(r.error.message).toMatch(/too large/)
 })
+
+const fmt = (s: string) => formatEscapedJson(s, 'minify')
+it('unescapes bare escaped JSON', () =>
+  expect(fmt('{\\"hello\\":[\\"world\\"]}')).toEqual({ result: ok('{"hello":["world"]}'), layers: 1 }))
+it('unescapes a quoted JSON string', () =>
+  expect(fmt('"{\\"a\\":1}"')).toEqual({ result: ok('{"a":1}'), layers: 1 }))
+it('unescapes several layers', () =>
+  expect(fmt('{\\\\\\"a\\\\\\":1}')).toEqual({ result: ok('{"a":1}'), layers: 2 }))
+it('stops after 3 layers', () => {
+  let s = '{"a":1}'
+  for (let k = 0; k < 4; k++) s = JSON.stringify(s).slice(1, -1)
+  expect(fmt(s).layers).toBe(0)
+  expect(fmt(s).result.ok).toBe(false)
+})
+it('decodes non-ASCII and \\u escapes, keeps big numbers', () =>
+  expect(fmt('{\\"n\\":12345678901234567890,\\"s\\":\\"\\\\u00e9 🚀\\"}')).toEqual({
+    result: ok('{"n":12345678901234567890,"s":"\\u00e9 🚀"}'),
+    layers: 1,
+  }))
+it('handles surrounding whitespace and raw newlines between tokens', () => {
+  expect(fmt('  {\\"a\\":1}\n')).toEqual({ result: ok('{"a":1}'), layers: 1 })
+  expect(fmt('{\n  \\"a\\": 1\n}')).toEqual({ result: ok('{"a":1}'), layers: 1 })
+})
+it('leaves valid JSON and non-JSON strings alone', () => {
+  for (const v of ['{"a":1}', '"hello"', '"42"', '"{oops"', '1'])
+    expect(fmt(v)).toEqual({ result: formatJson(v, 'minify'), layers: 0 })
+})
+it('reports the original error for broken escaped input', () =>
+  expect(fmt('{\\"a\\":}')).toEqual({ result: formatJson('{\\"a\\":}', 'minify'), layers: 0 }))
+it('gives empty output for empty input', () => expect(fmt('')).toEqual({ result: ok(''), layers: 0 }))
