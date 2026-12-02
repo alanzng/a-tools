@@ -22,6 +22,7 @@ const URL_ALLOWLIST = [
   'https://speed.cloudflare.com', // speed-test: user-triggered runtime requests, only after Start (see AGENTS.md)
   'http://ip-api.com/json', // ip-lookup: link target opened in a new tab, never fetched
   'http://edns.ip-api.com/json', // ip-lookup: link target opened in a new tab, never fetched
+  'https://github.com/syntax-tree/hast-util-to-jsx-runtime', // markdown-preview: docs link in react-markdown's error messages, never fetched
 ]
 const isAllowed = (url) => URL_ALLOWLIST.some((entry) => url === entry || url.startsWith(`${entry}/`))
 
