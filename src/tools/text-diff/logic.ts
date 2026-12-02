@@ -107,7 +107,7 @@ function splitLines(text: string): { lines: string[]; finalNewline: boolean } {
   return { lines: body === '' && !finalNewline ? [] : body.split('\n'), finalNewline }
 }
 
-/** Side-by-side rows: runs of removed lines directly followed by added lines pair up as `changed`. */
+/** Side-by-side rows; a removed line and a similar added line in the same block pair up as `changed`. */
 export function diffTexts(
   original: string,
   changed: string,
@@ -137,13 +137,10 @@ export function diffTexts(
     if (part.removed) {
       for (let k = 0; k < count; k++) removedRun.push(side(a.lines, li++))
     } else if (part.added) {
-      for (let k = 0; k < count; k++) {
-        const right = side(b.lines, ri++)
-        const left = removedRun.shift()
-        if (left) rows.push(pairChanged(left, right))
-        else rows.push({ kind: 'added', left: null, right })
-      }
-      flush()
+      const addedRun: Side[] = []
+      for (let k = 0; k < count; k++) addedRun.push(side(b.lines, ri++))
+      rows.push(...alignBlock(removedRun, addedRun))
+      removedRun = []
     } else {
       flush()
       for (let k = 0; k < count; k++) {
@@ -162,8 +159,63 @@ export function diffTexts(
   return { rows, added, removed, newline }
 }
 
-function pairChanged(left: Side, right: Side): Row {
-  const parts = diffWordsWithSpace(left.text, right.text)
+type WordParts = ReturnType<typeof diffWordsWithSpace>
+
+/** Share of the two lines' characters left unchanged by a word diff, from 0 to 1. */
+function similarity(parts: WordParts, a: string, b: string): number {
+  if (a.length + b.length === 0) return 1
+  const common = parts.reduce((n, p) => (p.added || p.removed ? n : n + p.value.length), 0)
+  return (2 * common) / (a.length + b.length)
+}
+
+/** Lines at least this similar are shown as one edited line; others as a removal and an addition. */
+const PAIR_THRESHOLD = 0.5
+/** Above this many line comparisons per block, pair by position instead (keeps huge blocks fast). */
+const MAX_COMPARISONS = 10_000
+
+/**
+ * Lines a block removed and lines it added. Each removed line pairs with the next added line
+ * similar enough to it; added lines skipped on the way, and removed lines with no match, stand alone.
+ */
+function alignBlock(removed: Side[], added: Side[]): Row[] {
+  const rows: Row[] = []
+  if (removed.length * added.length > MAX_COMPARISONS) {
+    const n = Math.max(removed.length, added.length)
+    for (let i = 0; i < n; i++) {
+      const left = removed[i]
+      const right = added[i]
+      if (left && right) rows.push(pairChanged(left, right, diffWordsWithSpace(left.text, right.text)))
+      else if (left) rows.push({ kind: 'removed', left, right: null })
+      else if (right) rows.push({ kind: 'added', left: null, right })
+    }
+    return rows
+  }
+  let next = 0
+  for (const left of removed) {
+    let match = -1
+    let parts: WordParts = []
+    for (let k = next; k < added.length; k++) {
+      const right = added[k] as Side
+      const p = diffWordsWithSpace(left.text, right.text)
+      if (similarity(p, left.text, right.text) >= PAIR_THRESHOLD) {
+        match = k
+        parts = p
+        break
+      }
+    }
+    if (match === -1) {
+      rows.push({ kind: 'removed', left, right: null })
+      continue
+    }
+    for (; next < match; next++) rows.push({ kind: 'added', left: null, right: added[next] as Side })
+    rows.push(pairChanged(left, added[match] as Side, parts))
+    next = match + 1
+  }
+  for (; next < added.length; next++) rows.push({ kind: 'added', left: null, right: added[next] as Side })
+  return rows
+}
+
+function pairChanged(left: Side, right: Side, parts: WordParts): Row {
   return {
     kind: 'changed',
     left: { ...left, segments: parts.filter((p) => !p.added).map((p) => ({ text: p.value, changed: p.removed })) },

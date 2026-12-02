@@ -110,7 +110,21 @@ describe('diffTexts', () => {
   })
 
   it('pairs line by line and leaves extras unpaired', () => {
-    expect(kinds('a\nx\ny\nb', 'a\nz\nb')).toEqual(['same', 'changed', 'removed', 'same'])
+    expect(kinds('a\nport: 1\nhost: h\nb', 'a\nport: 2\nb')).toEqual(['same', 'changed', 'removed', 'same'])
+  })
+
+  it('pairs an edited line with its similar counterpart, not the next line', () => {
+    const r = d('a\nnote: one two three four\nz', 'a\n- import\nnote: one two three five\nz')
+    expect(r.rows.map((x) => x.kind)).toEqual(['same', 'added', 'changed', 'same'])
+    expect(r.rows[1]?.right?.text).toBe('- import')
+    expect(r.rows[2]?.left?.text).toBe('note: one two three four')
+  })
+
+  it('does not pair unrelated lines', () => {
+    const r = d('debug: true\nlog_level: info', 'log_level: warn\ntimeout: 30')
+    expect(r.rows.map((x) => x.kind)).toEqual(['removed', 'changed', 'added'])
+    expect(r.added).toBe(2)
+    expect(r.removed).toBe(2)
   })
 
   it('treats CRLF and LF as equal', () => {

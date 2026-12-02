@@ -80,8 +80,11 @@ The user picked A.
   columns, each side holding a line number and text, or nothing. Each row has a kind: `same`, `removed`,
   `added` or `changed`. `changed` rows carry word-level segments for both sides. It also returns the
   `added`/`removed` line counts.
-- **Pairing:** a run of removed lines directly followed by a run of added lines is paired line by line as
-  `changed` rows. Leftovers become `removed` rows (right side blank) or `added` rows (left side blank).
+- **Pairing:** within a block of removed lines followed by added lines, each removed line pairs as a
+  `changed` row with the next added line at least 50% similar to it (characters kept by a word diff).
+  Added lines skipped on the way become `added` rows (left side blank); removed lines with no match become
+  `removed` rows (right side blank). Blocks needing more than 10 000 comparisons pair by position instead.
+  *Revised during implementation:* pairing purely by position showed unrelated lines as edits.
 
 **Normalize JSON errors** name the side and position, for example
 `Changed: Unexpected token at line 3, column 5`. They show inline through the `error` prop, and no diff is
