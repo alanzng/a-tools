@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useDeferredValue, useState } from 'react'
 import { OptionSelect, Panels, TextInput, TextOutput, ToolPage, useToolOption } from '@/kit'
 import tool from './index'
 import { formatJson, type JsonStyle } from './logic'
@@ -15,7 +15,10 @@ export default function Tool() {
   const [stored, setStyle] = useToolOption<JsonStyle>(tool.slug, 'style', '2')
   // A stale or hand-edited stored value falls back to the default.
   const style = STYLES.some((s) => s.value === stored) ? stored : '2'
-  const result = formatJson(input, style)
+  // Formatting a large document on every keystroke would make typing lag; React formats the
+  // latest input when it has time and keeps the field itself responsive.
+  const deferred = useDeferredValue(input)
+  const result = formatJson(deferred, style)
 
   return (
     <ToolPage tool={tool}>
@@ -28,7 +31,7 @@ export default function Tool() {
           autoFocus
           error={result.ok ? null : result.error}
         />
-        <TextOutput label="Formatted" value={result.ok ? result.value : ''} />
+        <TextOutput label="Formatted" value={result.ok ? result.value : ''} wrap={style === 'minify'} />
       </Panels>
     </ToolPage>
   )
