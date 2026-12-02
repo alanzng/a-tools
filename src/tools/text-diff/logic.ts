@@ -112,7 +112,8 @@ export function diffTexts(
   original: string,
   changed: string,
   opts: { ignoreWhitespace: boolean },
-): DiffResult {
+): Result<DiffResult> {
+  const deadline = performance.now() + TIME_BUDGET_MS
   const a = splitLines(original)
   const b = splitLines(changed)
   const newline: NewlineNote =
@@ -128,18 +129,20 @@ export function diffTexts(
     removedRun = []
   }
 
-  // Every line gets a terminator so jsdiff never sees "x" and "x\n" as different lines.
-  const terminated = (lines: string[]) => lines.map((l) => l + '\n').join('')
-  for (const part of diffLines(terminated(a.lines), terminated(b.lines), {
-    ignoreWhitespace: opts.ignoreWhitespace,
-  })) {
+  // Lines are compared by key; each column still shows its own side's text. Every key gets a
+  // terminator so jsdiff never sees "x" and "x\n" as different lines.
+  const key = opts.ignoreWhitespace ? (l: string) => l.replace(/\s+/g, '') : (l: string) => l
+  const keyed = (lines: string[]) => lines.map((l) => key(l) + '\n').join('')
+  const parts = diffLines(keyed(a.lines), keyed(b.lines), { timeout: TIME_BUDGET_MS })
+  if (!parts) return err(TOO_DIFFERENT)
+  for (const part of parts) {
     const count = part.count
     if (part.removed) {
       for (let k = 0; k < count; k++) removedRun.push(side(a.lines, li++))
     } else if (part.added) {
       const addedRun: Side[] = []
       for (let k = 0; k < count; k++) addedRun.push(side(b.lines, ri++))
-      rows.push(...alignBlock(removedRun, addedRun))
+      rows.push(...alignBlock(removedRun, addedRun, deadline))
       removedRun = []
     } else {
       flush()
@@ -156,10 +159,21 @@ export function diffTexts(
     if (r.kind === 'added' || r.kind === 'changed') added++
     if (r.kind === 'removed' || r.kind === 'changed') removed++
   }
-  return { rows, added, removed, newline }
+  return ok({ rows, added, removed, newline })
 }
 
-type WordParts = ReturnType<typeof diffWordsWithSpace>
+type WordParts = NonNullable<ReturnType<typeof diffWordsWithSpace>>
+
+/** Diffing must never freeze the page: past this, give up (lines) or skip word detail (words). */
+const TIME_BUDGET_MS = 1000
+const TOO_DIFFERENT = 'The texts are too different to compare quickly. Try Normalize JSON, or compare smaller parts.'
+
+/** Word diff within what is left of the time budget; undefined when out of time. */
+function wordDiff(a: string, b: string, deadline: number): WordParts | undefined {
+  const left = deadline - performance.now()
+  if (left <= 0) return undefined
+  return diffWordsWithSpace(a, b, { timeout: left })
+}
 
 /** Share of the two lines' characters left unchanged by a word diff, from 0 to 1. */
 function similarity(parts: WordParts, a: string, b: string): number {
@@ -177,14 +191,14 @@ const MAX_COMPARISONS = 10_000
  * Lines a block removed and lines it added. Each removed line pairs with the next added line
  * similar enough to it; added lines skipped on the way, and removed lines with no match, stand alone.
  */
-function alignBlock(removed: Side[], added: Side[]): Row[] {
+function alignBlock(removed: Side[], added: Side[], deadline: number): Row[] {
   const rows: Row[] = []
   if (removed.length * added.length > MAX_COMPARISONS) {
     const n = Math.max(removed.length, added.length)
     for (let i = 0; i < n; i++) {
       const left = removed[i]
       const right = added[i]
-      if (left && right) rows.push(pairChanged(left, right, diffWordsWithSpace(left.text, right.text)))
+      if (left && right) rows.push(pairChanged(left, right, wordDiff(left.text, right.text, deadline)))
       else if (left) rows.push({ kind: 'removed', left, right: null })
       else if (right) rows.push({ kind: 'added', left: null, right })
     }
@@ -196,8 +210,11 @@ function alignBlock(removed: Side[], added: Side[]): Row[] {
     let parts: WordParts = []
     for (let k = next; k < added.length; k++) {
       const right = added[k] as Side
-      const p = diffWordsWithSpace(left.text, right.text)
-      if (similarity(p, left.text, right.text) >= PAIR_THRESHOLD) {
+      // Kept characters can't exceed the shorter line, so a much longer line can't be similar enough.
+      const [short, long] = [left.text.length, right.text.length].sort((x, y) => x - y) as [number, number]
+      if (long > 3 * short) continue
+      const p = wordDiff(left.text, right.text, deadline)
+      if (p && similarity(p, left.text, right.text) >= PAIR_THRESHOLD) {
         match = k
         parts = p
         break
@@ -215,7 +232,15 @@ function alignBlock(removed: Side[], added: Side[]): Row[] {
   return rows
 }
 
-function pairChanged(left: Side, right: Side, parts: WordParts): Row {
+/** Without word detail (out of time), the whole line is marked as changed. */
+function pairChanged(left: Side, right: Side, parts: WordParts | undefined): Row {
+  if (!parts) {
+    return {
+      kind: 'changed',
+      left: { ...left, segments: [{ text: left.text, changed: true }] },
+      right: { ...right, segments: [{ text: right.text, changed: true }] },
+    }
+  }
   return {
     kind: 'changed',
     left: { ...left, segments: parts.filter((p) => !p.added).map((p) => ({ text: p.value, changed: p.removed })) },

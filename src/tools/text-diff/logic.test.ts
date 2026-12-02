@@ -57,7 +57,11 @@ describe('normalizeJson', () => {
 })
 
 describe('diffTexts', () => {
-  const d = (a: string, b: string, ignoreWhitespace = false) => diffTexts(a, b, { ignoreWhitespace })
+  const d = (a: string, b: string, ignoreWhitespace = false) => {
+    const r = diffTexts(a, b, { ignoreWhitespace })
+    if (!r.ok) throw new Error(r.error.message)
+    return r.value
+  }
   const kinds = (a: string, b: string, ignoreWhitespace = false) =>
     d(a, b, ignoreWhitespace).rows.map((r) => r.kind)
   const joined = (side: { segments?: Array<{ text: string }> } | null) =>
@@ -148,6 +152,12 @@ describe('diffTexts', () => {
     expect(kinds('a:\n  b: 1', 'a:\n    b: 1')).toEqual(['same', 'changed'])
   })
 
+  it('ignores whitespace inside lines too when asked', () => {
+    expect(kinds('a b\nk  = v\nx', 'a  b\nk\t= v\nx', true)).toEqual(['same', 'same', 'same'])
+    expect(kinds('ab', 'a b', true)).toEqual(['same'])
+    expect(kinds('x', '   ', true)).toEqual(['removed', 'added'])
+  })
+
   it('rebuilds each non-ASCII line exactly from its segments', () => {
     const row = d('名前: café 🎉', '名前: cafè 🎉').rows[0]
     expect(row?.kind).toBe('changed')
@@ -162,4 +172,25 @@ describe('diffTexts', () => {
     expect(r.added).toBe(50)
     expect(r.removed).toBe(50)
   })
+
+  it('gives up with an error, quickly, on huge texts that differ everywhere', () => {
+    const a = Array.from({ length: 20_000 }, (_, i) => `alpha ${i}`).join('\n')
+    const b = Array.from({ length: 20_000 }, (_, i) => `beta ${i * 7}`).join('\n')
+    const start = performance.now()
+    const r = diffTexts(a, b, { ignoreWhitespace: false })
+    expect(performance.now() - start).toBeLessThan(5000)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error.message).toMatch(/too different/i)
+  })
+
+  it('stays quick on two long, different single-line JSON texts', () => {
+    const json = (seed: number) =>
+      JSON.stringify(Array.from({ length: 3000 }, (_, i) => ({ id: i, name: `n${(i * seed) % 1000}` })))
+    const start = performance.now()
+    const r = d(json(3), json(7))
+    expect(performance.now() - start).toBeLessThan(5000)
+    expect(r.added).toBe(1)
+    expect(r.removed).toBe(1)
+  })
 })
+

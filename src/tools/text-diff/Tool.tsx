@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { OptionToggle, Panels, TextInput, ToolPage, useToolOption, type ToolError } from '@/kit'
+import { ErrorNote, OptionToggle, Panels, TextInput, ToolPage, useToolOption, type ToolError } from '@/kit'
 import { DiffView } from './DiffView'
 import tool from './index'
 import { diffTexts, normalizeJson } from './logic'
@@ -31,8 +31,11 @@ export default function Tool() {
     if (a === '' || b === '') return null
     const left = prepare(a, normalize, 'Original')
     const right = prepare(b, normalize, 'Changed')
-    if (left.error || right.error) return { left: left.error, right: right.error, result: null }
-    return { left: null, right: null, result: diffTexts(left.text, right.text, { ignoreWhitespace }) }
+    if (left.error || right.error) return { left: left.error, right: right.error, result: null, error: null }
+    const diff = diffTexts(left.text, right.text, { ignoreWhitespace })
+    return diff.ok
+      ? { left: null, right: null, result: diff.value, error: null }
+      : { left: null, right: null, result: null, error: diff.error }
   }, [a, b, normalize, ignoreWhitespace])
 
   const result = view?.result ?? null
@@ -61,6 +64,7 @@ export default function Tool() {
           </div>
         ) : null}
       </div>
+      {view?.error ? <ErrorNote error={view.error} /> : null}
       {result === null ? null : identical ? (
         <p role="status" className="text-muted-foreground">
           No differences

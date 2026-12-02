@@ -48,3 +48,14 @@ it('says which side alone ends with a newline', async () => {
   expect(screen.getByText('Only Original ends with a newline')).toBeInTheDocument()
   expect(screen.queryByText('No differences')).toBeNull()
 })
+
+it('says when the texts are too different to compare quickly', async () => {
+  const user = userEvent.setup()
+  render(<Tool />)
+  await user.click(screen.getByLabelText('Original'))
+  await user.paste(Array.from({ length: 20_000 }, (_, i) => `alpha ${i}`).join('\n'))
+  await user.click(screen.getByLabelText('Changed'))
+  await user.paste(Array.from({ length: 20_000 }, (_, i) => `beta ${i * 7}`).join('\n'))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/too different/i)
+  expect(screen.queryByRole('region', { name: 'Diff' })).toBeNull()
+}, 30_000)
