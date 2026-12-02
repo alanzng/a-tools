@@ -99,3 +99,13 @@ export function tokenStatus(payload: unknown, now: Date): TokenStatus {
   if (nbf !== undefined && nbf > t) return 'not-yet-valid'
   return exp !== undefined ? 'active' : 'no-expiry'
 }
+
+/** The payload's `sub` as text to copy, or undefined when there is nothing that copies faithfully. */
+export function subjectClaim(payload: unknown): string | undefined {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined
+  const sub = (payload as Record<string, unknown>).sub
+  if (typeof sub === 'string') return sub === '' ? undefined : sub
+  // Larger or fractional numbers may already have lost digits in JSON.parse.
+  if (typeof sub === 'number' && Number.isSafeInteger(sub)) return String(sub)
+  return undefined
+}
