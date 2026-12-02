@@ -5,6 +5,7 @@ import { Star } from 'lucide-react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CopyButton,
+  JsonOutput,
   OptionNumber,
   OptionSelect,
   OptionToggle,
@@ -332,5 +333,30 @@ describe('offsetOf', () => {
   })
   it('clamps positions past the end', () => {
     expect(offsetOf('ab', 9, 9)).toBe(2)
+  })
+})
+
+describe('JsonOutput', () => {
+  it('colours keys only and keeps the exact text', () => {
+    const value = '{\n  "name": "Alice"\n}'
+    render(<JsonOutput label="Formatted" value={value} />)
+    const box = screen.getByRole('textbox', { name: 'Formatted' })
+    expect(box).toHaveAttribute('aria-readonly', 'true')
+    expect(box.textContent).toBe(value)
+    expect([...box.querySelectorAll('.text-primary')].map((e) => e.textContent)).toEqual(['"name"'])
+  })
+
+  it('renders plain text above 200,000 characters', () => {
+    const value = `{"k": "${'x'.repeat(200_000)}"}`
+    render(<JsonOutput label="Big" value={value} />)
+    const box = screen.getByRole('textbox', { name: 'Big' })
+    expect(box.querySelector('.text-primary')).toBeNull()
+    expect(box.textContent).toBe(value)
+  })
+
+  it('with an empty value is labelled and Copy is disabled', () => {
+    render(<JsonOutput label="Empty" value="" />)
+    expect(screen.getByRole('textbox', { name: 'Empty' }).textContent).toBe('')
+    expect(screen.getByRole('button', { name: /copy/i })).toBeDisabled()
   })
 })
