@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { JsonOutput, Panels, Stack, TextInput, TextOutput, ToolPage, relativeTime, useNow } from '@/kit'
+import { CopyButton, JsonOutput, Panels, Stack, TextInput, TextOutput, ToolPage, relativeTime, useNow } from '@/kit'
 import tool from './index'
-import { decodeJwt, timeClaims, tokenStatus, type TokenStatus } from './logic'
+import { decodeJwt, subjectClaim, timeClaims, tokenStatus, type TokenStatus } from './logic'
 
 const BADGES: Record<TokenStatus, { text: string; className: string }> = {
   expired: { text: 'Expired', className: 'text-destructive' },
@@ -17,6 +17,7 @@ export default function Tool() {
   const result = input.trim() === '' ? null : decodeJwt(input)
   const decoded = result?.ok ? result.value : null
   const claims = decoded ? timeClaims(decoded.payload) : []
+  const sub = decoded ? subjectClaim(decoded.payload) : undefined
   const badge = decoded ? BADGES[tokenStatus(decoded.payload, now)] : undefined
 
   return (
@@ -32,9 +33,18 @@ export default function Tool() {
         />
         <Stack>
           {badge ? (
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-xs font-semibold text-muted-foreground">Status</span>
-              <span className={`font-semibold ${badge.className}`}>{badge.text}</span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-xs font-semibold text-muted-foreground">Status</span>
+                <span className={`font-semibold ${badge.className}`}>{badge.text}</span>
+              </div>
+              {sub !== undefined ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-xs font-semibold text-muted-foreground">sub</span>
+                  <span className="min-w-0 font-mono text-foreground [overflow-wrap:anywhere]">{sub}</span>
+                  <CopyButton value={sub} label="Copy sub" />
+                </div>
+              ) : null}
             </div>
           ) : null}
           <JsonOutput label="Header" value={decoded?.headerJson ?? ''} rows={5} />

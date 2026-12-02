@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeJwt, timeClaims, tokenStatus } from './logic'
+import { decodeJwt, subjectClaim, timeClaims, tokenStatus } from './logic'
 
 const T =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'
@@ -86,4 +86,27 @@ describe('tokenStatus', () => {
     const s = now.getTime() / 1000
     expect(tokenStatus({ exp: s - 5, nbf: s + 10 }, now)).toBe('expired')
   })
+})
+
+describe('subjectClaim', () => {
+  it.each([
+    [{ sub: '19575434' }, '19575434'],
+    [{ sub: 'user|abc' }, 'user|abc'],
+    [{ sub: 'Nguyễn 東京' }, 'Nguyễn 東京'],
+    [{ sub: 42 }, '42'],
+  ])('returns %j as %s', (payload, expected) => expect(subjectClaim(payload)).toBe(expected))
+
+  it.each([
+    {},
+    { sub: '' },
+    { sub: null },
+    { sub: true },
+    { sub: ['a'] },
+    { sub: { id: 1 } },
+    JSON.parse('{"sub":12345678901234567890}') as unknown,
+    { sub: 1.5 },
+    null,
+    'sub',
+    ['sub'],
+  ])('returns undefined for %j', (payload) => expect(subjectClaim(payload)).toBeUndefined())
 })
