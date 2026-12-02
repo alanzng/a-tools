@@ -41,6 +41,7 @@ const PAIRS = [
   ['--muted-foreground', '--background'], ['--muted-foreground', '--card'], ['--muted-foreground', '--sidebar'],
   ['--primary-foreground', '--primary'], ['--primary', '--card'], ['--success', '--card'], ['--destructive', '--card'],
   ['--sidebar-accent-foreground', '--sidebar-accent'],
+  ['--foreground', '--muted'], ['--muted-foreground', '--muted'],
 ]
 
 describe.each(['light', 'dark'])('%s theme', (mode) => {
