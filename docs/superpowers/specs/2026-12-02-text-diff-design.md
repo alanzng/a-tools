@@ -1,6 +1,6 @@
 # Text diff
 
-**Status:** draft, awaiting approval. Small change (one new tool folder, one new dependency).
+**Status:** approved 2026-12-02. Small change (one new tool folder, one new dependency).
 
 ## Intent
 
