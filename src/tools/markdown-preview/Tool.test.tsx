@@ -86,3 +86,29 @@ it('wraps long tokens inside the pane', async () => {
   await setup()
   expect(preview().querySelector('.\\[overflow-wrap\\:anywhere\\]')).not.toBeNull()
 })
+
+it('copies the rendered HTML and keeps it in step with the input', async () => {
+  const user = await setup()
+  // The same button relabels itself "Copied" for a moment after a click, so keep the element.
+  const button = screen.getByRole('button', { name: 'Copy HTML' })
+  const copyHtml = () => button
+  expect(copyHtml()).toBeDisabled()
+  const input = screen.getByLabelText('Markdown')
+  await user.click(input)
+  await user.paste('# Hi')
+  await user.click(copyHtml())
+  expect(await navigator.clipboard.readText()).toBe('<h1>Hi</h1>')
+  await user.clear(input)
+  await user.paste('**b**')
+  await user.click(copyHtml())
+  expect(await navigator.clipboard.readText()).toBe('<p><strong>b</strong></p>')
+})
+
+it('leaves code-block chrome out of the copied HTML', async () => {
+  const user = await setup('```ts\nx\n```')
+  await user.click(screen.getByRole('button', { name: 'Copy HTML' }))
+  const html = await navigator.clipboard.readText()
+  expect(html).toContain('<code class="language-ts">x</code>')
+  expect(html).not.toContain('button')
+  expect(html).not.toContain('data-preview-chrome')
+})

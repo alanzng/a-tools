@@ -3,6 +3,7 @@ import Markdown, { defaultUrlTransform, type Components, type UrlTransform } fro
 import remarkGfm from 'remark-gfm'
 import { CopyButton } from '@/kit'
 import { classifyImage } from './logic'
+import { CHROME_ATTR } from './previewHtml'
 
 /** The parts of a hast node this file reads; avoids importing the transitive `hast` types. */
 interface HastNode {
@@ -24,7 +25,7 @@ function CodeBlock({ node }: { node?: HastNode }) {
   const text = textOf(code ?? node).replace(/\n$/, '')
   return (
     <div className="my-3 overflow-hidden rounded-md border border-border bg-card">
-      <div data-preview-chrome className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-0.5">
+      <div {...{ [CHROME_ATTR]: '' }} className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-0.5">
         <span className="font-mono text-xs text-muted-foreground">{language ?? ''}</span>
         <CopyButton value={text} />
       </div>
