@@ -18,12 +18,23 @@ export default function Tool() {
   // Formatting a large document on every keystroke would make typing lag; React formats the
   // latest input when it has time and keeps the field itself responsive.
   const deferred = useDeferredValue(input)
-  const { result, layers } = formatEscapedJson(deferred, style)
+  const { result, layers, repaired, expanded } = formatEscapedJson(deferred, style)
+  const notes = [
+    layers > 0 && 'Unescaped from a JSON string',
+    repaired && 'Repaired escaping',
+    expanded > 0 && 'Expanded JSON inside strings',
+  ].filter((n): n is string => typeof n === 'string')
 
   return (
     <ToolPage tool={tool}>
       <OptionSelect label="Style" value={style} onChange={setStyle} options={STYLES} />
-      {layers > 0 && <p className="text-xs text-muted-foreground">Unescaped from a JSON string</p>}
+      {notes.length > 0 && (
+        <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+          {notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
+      )}
       <Panels>
         <TextInput
           label="JSON"
