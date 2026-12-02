@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { err, ok } from './result'
-import { formatJson, jsonSegments } from './json'
+import { formatJson } from './json'
+import { jsonSegments } from './jsonSegments'
 
 // The formatter's main cases live beside the JSON formatter tool; these pin the scanner's edge cases.
 describe('formatJson edge cases', () => {

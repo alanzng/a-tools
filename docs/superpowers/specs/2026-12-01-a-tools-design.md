@@ -211,7 +211,7 @@ The look and layout were settled with mockups. The mockup files are kept locally
   - tight spacing and small text (about 12-13px), so more fits on screen;
   - small rounding (about 3px);
   - one green accent (about `#5ad19a` on dark), used for the selected sidebar item (a dark green-tinted fill with green text), primary actions and success states.
-- **Follow-up, not v1:** colouring keys in formatted output (JSON, JWT) with the accent. It needs a read-only highlighted output component; v1 shows formatted output as plain monospace text.
+- **Formatted JSON output** (json-formatter, jwt-decoder, ip-lookup) shows keys in the accent; other tokens use the normal text colour. See `2026-12-02-json-key-highlight-design.md`.
 - **Default theme (my call):** dark when the person has not chosen one; light and "follow system" stay available from the theme toggle.
 - **Light variant (my call):** kept, with the same character: a light grey-white background, dark text, and a darker green accent chosen for contrast. Text and controls must meet WCAG AA contrast in both themes.
 - **Category colours (my call):** dropped, since the chosen mockup has no category dots. Categories are shown by their headings only. The per-category colour tokens and dots are removed.

@@ -12,8 +12,9 @@ it('decodes a pasted token', async () => {
   expect(screen.getByLabelText('Token')).toHaveFocus()
   await user.click(screen.getByLabelText('Token'))
   await user.paste(T)
-  expect((screen.getByLabelText('Payload') as HTMLTextAreaElement).value).toContain('"name": "John Doe"')
-  expect((screen.getByLabelText('Header') as HTMLTextAreaElement).value).toContain('"alg": "HS256"')
+  expect(screen.getByRole('textbox', { name: 'Payload' }).textContent).toContain('"name": "John Doe"')
+  expect(screen.getByRole('textbox', { name: 'Header' }).textContent).toContain('"alg": "HS256"')
+  expect(screen.getByRole('textbox', { name: 'Header' }).querySelector('.text-primary')?.textContent).toBe('"alg"')
   expect(screen.getByText('iat')).toBeInTheDocument()
 })
 

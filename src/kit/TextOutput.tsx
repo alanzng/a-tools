@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { CopyButton } from './CopyButton'
-import { jsonSegments } from './json'
+import { jsonSegments } from './jsonSegments'
 import { fieldText, multiLineField, noGrammarCheck, rowsHeight } from './TextInput'
 
 export function TextOutput({
