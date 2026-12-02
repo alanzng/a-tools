@@ -183,7 +183,7 @@ export default function Tool() {
                   </div>
                 ))}
               </dl>
-              <TextOutput label="Raw JSON" value={shown.json} rows={12} />
+              <TextOutput label="Raw JSON" value={shown.json} rows={12} wrap={false} />
             </>
           ) : null}
         </div>

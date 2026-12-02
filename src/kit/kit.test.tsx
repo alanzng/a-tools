@@ -296,6 +296,32 @@ describe('kit components', () => {
     await user.click(screen.getByRole('radio', { name: 'Decode' }))
     expect(onChange).toHaveBeenCalledWith('decode')
   })
+
+  it('TextOutput soft-wraps by default and keeps lines whole with wrap={false}', () => {
+    render(
+      <>
+        <TextOutput label="Wrapped" value="x" />
+        <TextOutput label="Code" value="x" wrap={false} />
+      </>,
+    )
+    expect(screen.getByLabelText('Wrapped')).toHaveAttribute('wrap', 'soft')
+    expect(screen.getByLabelText('Code')).toHaveAttribute('wrap', 'off')
+  })
+
+  it('text fields opt out of grammar-checker extensions and size from rows', () => {
+    render(
+      <>
+        <TextInput label="In" value="" onChange={() => {}} rows={4} />
+        <TextOutput label="Out" value="" />
+      </>,
+    )
+    for (const name of ['In', 'Out']) {
+      const field = screen.getByLabelText(name)
+      expect(field).toHaveAttribute('data-gramm', 'false')
+      expect(field).toHaveAttribute('data-enable-grammarly', 'false')
+    }
+    expect(screen.getByLabelText('In').style.minHeight).toBe('calc(4lh + 0.75rem)')
+  })
 })
 
 describe('offsetOf', () => {

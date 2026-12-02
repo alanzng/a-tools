@@ -22,6 +22,24 @@ interface TextInputProps {
 /** 16px below md so iOS does not zoom the page on focus; dense 12px from md up. */
 export const fieldText = 'font-mono text-base/6 md:text-xs/5'
 
+/**
+ * Multi-line fields grow with their content from `rows` lines up to most of the viewport, then
+ * scroll. Long input uses the page's height instead of hiding in a fixed 10-line box, and the
+ * field never grows so tall that it becomes a second page-length scroll area. In a flex column
+ * the field also stretches, so side-by-side panels stay the same height.
+ */
+export const multiLineField = `field-sizing-content max-h-[75dvh] min-h-0 flex-1 resize-y rounded-none border-0 bg-transparent px-2 py-1.5 focus-visible:ring-0 dark:bg-transparent ${fieldText}`
+
+/** Minimum height of a growing field: `rows` lines plus its vertical padding. */
+export const rowsHeight = (rows: number) => ({ minHeight: `calc(${rows}lh + 0.75rem)` })
+
+/** Keeps grammar-checker extensions (Grammarly) from overlaying or rewriting code and data. */
+export const noGrammarCheck = {
+  'data-gramm': 'false',
+  'data-gramm_editor': 'false',
+  'data-enable-grammarly': 'false',
+} as const
+
 /** UTF-16 offset of a 1-based line and column (column counted in code points). */
 export function offsetOf(text: string, line: number, column: number): number {
   const lines = text.split('\n')
@@ -98,6 +116,7 @@ export function TextInput({
     autoFocus,
     spellCheck: false,
     autoComplete: 'off',
+    ...noGrammarCheck,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error ? errorId : undefined,
   } as const
@@ -106,7 +125,7 @@ export function TextInput({
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+      <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-2 py-0.5">
           <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
             {label}
@@ -149,7 +168,8 @@ export function TextInput({
             ref={field}
             onChange={(e) => edit(e.target.value)}
             rows={rows}
-            className={`field-sizing-fixed resize-y rounded-none border-0 bg-transparent px-2 py-1.5 focus-visible:ring-0 dark:bg-transparent ${fieldText}`}
+            style={rowsHeight(rows)}
+            className={multiLineField}
           />
         )}
       </div>

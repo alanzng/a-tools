@@ -37,9 +37,9 @@ export default function Tool() {
               <span className={`font-semibold ${badge.className}`}>{badge.text}</span>
             </div>
           ) : null}
-          <TextOutput label="Header" value={decoded?.headerJson ?? ''} rows={5} />
+          <TextOutput label="Header" value={decoded?.headerJson ?? ''} rows={5} wrap={false} />
           <div className="flex flex-col gap-2">
-            <TextOutput label="Payload" value={decoded?.payloadJson ?? ''} rows={8} />
+            <TextOutput label="Payload" value={decoded?.payloadJson ?? ''} rows={8} wrap={false} />
             {claims.length > 0 ? (
               <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {claims.map((c) => (
