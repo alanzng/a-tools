@@ -1,6 +1,6 @@
 # JSON Formatter: lenient unescaping and nested JSON expansion
 
-**Status:** draft, awaiting approval. Small change (inside `src/tools/json-formatter/` only).
+**Status:** approved 2026-12-03. Small change (inside `src/tools/json-formatter/` only).
 
 ## Intent
 
