@@ -67,6 +67,6 @@ This one setting drives the Vite `base`, the router basename, and the PWA manife
 
 The live site is **https://alanzng.github.io/a-tools/**.
 
-`.github/workflows/deploy.yml` publishes it on every push to `main`. You can also run it by hand from the Actions tab. It builds with `A_TOOLS_BASE=/<repo-name>/` and runs `npm run verify`. It also copies `index.html` to `404.html`, because GitHub Pages has no fallback for single-page apps. The copy lets a first visit to a deep link, such as `/a-tools/tools/jwt-decoder`, load the app.
+`.github/workflows/deploy.yml` publishes it when you push a version tag such as `v1.2.0` (`git tag v1.2.0 && git push origin v1.2.0`, or create a release on GitHub). You can also run it by hand from the Actions tab. It builds with `A_TOOLS_BASE=/<repo-name>/` and runs `npm run verify`. It also copies `index.html` to `404.html`, because GitHub Pages has no fallback for single-page apps. The copy lets a first visit to a deep link, such as `/a-tools/tools/jwt-decoder`, load the app.
 
-One-time setup: in the repository's Settings → Pages, set **Source** to **GitHub Actions**.
+One-time setup: in the repository's Settings → Pages, set **Source** to **GitHub Actions**. In Settings → Environments → `github-pages`, the deployment branches and tags rule must allow the tag pattern `v*`.

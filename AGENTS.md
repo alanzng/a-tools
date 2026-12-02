@@ -26,7 +26,7 @@ npm run update-bot-ranges  # refresh ip-lookup crawler ranges (manual, needs net
 npm run icons            # regenerate PWA icons from public/logo.svg
 ```
 
-Run `npm run verify` before you call any change done. CI (`.github/workflows/ci.yml`) runs it on Node 22 and the current LTS, then repeats the build and `check-dist` with `A_TOOLS_BASE=/a-tools/`. Every push to `main` deploys to GitHub Pages at https://alanzng.github.io/a-tools/ via `.github/workflows/deploy.yml`, which builds with `A_TOOLS_BASE=/a-tools/` and publishes `index.html` as `404.html` for deep links. Anything merged to `main` goes live, so keep `main` green.
+Run `npm run verify` before you call any change done. CI (`.github/workflows/ci.yml`) runs it on Node 22 and the current LTS, then repeats the build and `check-dist` with `A_TOOLS_BASE=/a-tools/`. Pushing a version tag (`v*`, e.g. `v1.2.0`) deploys to GitHub Pages at https://alanzng.github.io/a-tools/ via `.github/workflows/deploy.yml`, which builds with `A_TOOLS_BASE=/a-tools/` and publishes `index.html` as `404.html` for deep links. Tag only a commit that is green on `main`.
 
 ## Layout
 
