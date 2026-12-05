@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ok } from '@/kit'
-import { describeInstant, parseDate, parseTimestamp } from './logic'
+import { GO_FORMATS, formatGo } from './goLayout'
+import { describeGo, describeInstant, goZone, parseAnyDate, parseDate, parseTimestamp } from './logic'
 
 describe('parseTimestamp', () => {
   it('reads seconds', () => expect(parseTimestamp('1796121000')).toEqual(ok({ ms: 1796121000000, unit: 'seconds' })))
@@ -47,5 +48,87 @@ describe('parseDate', () => {
   it('accepts a leap day only in leap years', () => {
     expect(parseDate('2028-02-29T00:00:00Z').ok).toBe(true)
     expect(parseDate('2026-02-29T00:00:00Z').ok).toBe(false)
+  })
+})
+
+describe('parseAnyDate', () => {
+  const at = (ms: number, format: string) => ok({ seconds: Math.floor(ms / 1000), milliseconds: ms, format })
+  const message = (r: ReturnType<typeof parseAnyDate>) => (r.ok ? '' : r.error.message)
+
+  it.each([
+    ['Tue, 01 Dec 2026 10:30:00 GMT', 'RFC1123'], ['Tue, 01 Dec 2026 19:30:00 +0900', 'RFC1123Z'],
+    ['Tue Dec  1 10:30:00 UTC 2026', 'UnixDate'], ['Tue Dec 01 10:30:00 +0000 2026', 'RubyDate'],
+    ['01 Dec 26 05:30 EST', 'RFC822'], ['Tuesday, 01-Dec-26 10:30:00 UTC', 'RFC850'],
+    ['2026-12-01T10:30:00Z', 'RFC3339'], ['2026-12-01T10:30:00.000Z', 'RFC3339Nano'],
+  ])('reads %j as %s', (input, format) => expect(parseAnyDate(input)).toEqual(at(1796121000000, format)))
+  it('reads zoneless Go formats as local time', () => {
+    expect(parseAnyDate('Tue Dec  1 10:30:00 2026')).toEqual(at(new Date(2026, 11, 1, 10, 30).getTime(), 'ANSIC'))
+    expect(parseAnyDate('2026-12-01 10:30:00')).toEqual(at(new Date(2026, 11, 1, 10, 30).getTime(), 'DateTime'))
+    expect(parseAnyDate('2026-12-01')).toEqual(at(new Date(2026, 11, 1).getTime(), 'DateOnly'))
+  })
+  it('falls back to the ISO parser', () => expect(parseAnyDate('2026-12-01T19:30+09:00')).toEqual(at(1796121000000, 'ISO 8601')))
+  it('rejects a weekday that disagrees with the date', () =>
+    expect(message(parseAnyDate('Mon, 01 Dec 2026 10:30:00 GMT'))).toMatch(/Tuesday/))
+  it('rejects impossible dates in Go formats', () => expect(parseAnyDate('Mon, 30 Feb 2026 10:30:00 GMT').ok).toBe(false))
+  it('passes the unknown-zone error through', () =>
+    expect(message(parseAnyDate('Tue, 01 Dec 2026 10:30:00 CET'))).toMatch(/CET/))
+  it('keeps the ISO parser\'s specific errors', () =>
+    expect(message(parseAnyDate('2026-12-01T10:30+24:00'))).toMatch(/offset/))
+  it('mentions Go formats when nothing matches', () => expect(message(parseAnyDate('tomorrow'))).toMatch(/RFC1123/))
+  it('does not read output-only formats', () => expect(parseAnyDate('10:30AM').ok).toBe(false))
+  it.each([['01 Jan 69 00:00 UTC', Date.UTC(1969, 0, 1)], ['01 Jan 68 00:00 UTC', Date.UTC(2068, 0, 1)]])(
+    'two-digit year %j', (input, ms) => expect(parseAnyDate(input)).toEqual(at(ms, 'RFC822')))
+
+  const ZONELESS = ['ANSIC', 'DateTime', 'DateOnly']
+  const precision = (name: string) => (name === 'RFC3339Nano' ? 1 : name.startsWith('RFC822') ? 60000 : 1000)
+  it.each([{ offsetMinutes: 0, name: 'UTC' }, { offsetMinutes: 540, name: '' }, { offsetMinutes: -210, name: '' }])(
+    'round-trips every parseable format in %j', (zone) => {
+      const T = 1796121000123
+      for (const f of GO_FORMATS.filter((g) => g.parseable)) {
+        const r = parseAnyDate(formatGo(T, f.layout, zone))
+        expect(r.ok, f.name).toBe(true)
+        if (r.ok && !ZONELESS.includes(f.name)) {
+          const p = precision(f.name)
+          expect(r.value.milliseconds, f.name).toBe(Math.floor(T / p) * p)
+        }
+      }
+    })
+})
+
+describe('describeGo', () => {
+  it('describes every format', () => {
+    const rows = describeGo(1796121000123, 'utc')
+    expect(rows.map((r) => r.name)).toEqual(GO_FORMATS.map((f) => f.name))
+    expect(rows.find((r) => r.name === 'RFC3339Nano')?.value).toBe('2026-12-01T10:30:00.123Z')
+  })
+  it('uses the local offset in local mode', () =>
+    expect(goZone(1796121000000, 'local').offsetMinutes).toBe(-new Date(1796121000000).getTimezoneOffset()))
+  it('uses UTC in utc mode', () => expect(goZone(0, 'utc')).toEqual({ offsetMinutes: 0, name: 'UTC' }))
+})
+
+describe('local zone names round-trip', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const fakeZoneName = (name: string) =>
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([{ type: 'timeZoneName', value: name }])
+
+  it('reads Hawaii and Alaska abbreviations', () => {
+    expect(parseAnyDate('Tue, 01 Dec 2026 00:30:00 HST')).toEqual(ok({ seconds: 1796121000, milliseconds: 1796121000000, format: 'RFC1123' }))
+    expect(parseAnyDate('Tue, 01 Dec 2026 01:30:00 AKST').ok).toBe(true)
+  })
+  it('falls back to a numeric zone when the date box could not read the name back', () => {
+    fakeZoneName('WAT')
+    expect(goZone(1796121000000, 'local').name).toBe('')
+  })
+  it('keeps a name the date box can read back', () => {
+    fakeZoneName('PST')
+    expect(goZone(1796121000000, 'local').name).toBe('PST')
+  })
+})
+
+describe('describeGo at the edges of the Date range', () => {
+  it('never throws in local mode', () => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60)
+    expect(() => describeGo(8.64e15, 'local')).not.toThrow()
+    vi.restoreAllMocks()
   })
 })
