@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ok } from '@/kit'
 import { GO_FORMATS, formatGo } from './goLayout'
 import { describeGo, describeInstant, goZone, parseAnyDate, parseDate, parseTimestamp } from './logic'
@@ -104,4 +104,31 @@ describe('describeGo', () => {
   it('uses the local offset in local mode', () =>
     expect(goZone(1796121000000, 'local').offsetMinutes).toBe(-new Date(1796121000000).getTimezoneOffset()))
   it('uses UTC in utc mode', () => expect(goZone(0, 'utc')).toEqual({ offsetMinutes: 0, name: 'UTC' }))
+})
+
+describe('local zone names round-trip', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const fakeZoneName = (name: string) =>
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts').mockReturnValue([{ type: 'timeZoneName', value: name }])
+
+  it('reads Hawaii and Alaska abbreviations', () => {
+    expect(parseAnyDate('Tue, 01 Dec 2026 00:30:00 HST')).toEqual(ok({ seconds: 1796121000, milliseconds: 1796121000000, format: 'RFC1123' }))
+    expect(parseAnyDate('Tue, 01 Dec 2026 01:30:00 AKST').ok).toBe(true)
+  })
+  it('falls back to a numeric zone when the date box could not read the name back', () => {
+    fakeZoneName('WAT')
+    expect(goZone(1796121000000, 'local').name).toBe('')
+  })
+  it('keeps a name the date box can read back', () => {
+    fakeZoneName('PST')
+    expect(goZone(1796121000000, 'local').name).toBe('PST')
+  })
+})
+
+describe('describeGo at the edges of the Date range', () => {
+  it('never throws in local mode', () => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60)
+    expect(() => describeGo(8.64e15, 'local')).not.toThrow()
+    vi.restoreAllMocks()
+  })
 })

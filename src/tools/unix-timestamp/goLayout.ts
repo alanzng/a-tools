@@ -74,6 +74,8 @@ function offset(minutes: number, sep: string): string {
 
 export function formatGo(ms: number, layout: string, zone: GoZone): string {
   const d = new Date(ms + zone.offsetMinutes * 60000)
+  // Shifting an instant at the very edge of the Date range into a zone can leave the range.
+  if (Number.isNaN(d.getTime())) return ''
   const year = d.getUTCFullYear(), month = d.getUTCMonth(), day = d.getUTCDate(), hour = d.getUTCHours()
   const milli = d.getUTCMilliseconds()
   const h12 = hour % 12 === 0 ? 12 : hour % 12
@@ -123,9 +125,18 @@ export type DateParts = {
   weekday: number | null // 0 = Sunday
 }
 
-/** UTC, GMT, Z and the US zones RFC 822 defines, in minutes east of UTC. */
+/**
+ * UTC, GMT, Z, the US zones RFC 822 defines, and Hawaii and Alaska (so a US browser's own local
+ * names read back), in minutes east of UTC.
+ */
 const ZONES: Record<string, number> = {
   UTC: 0, GMT: 0, Z: 0, EST: -300, EDT: -240, CST: -360, CDT: -300, MST: -420, MDT: -360, PST: -480, PDT: -420,
+  AKST: -540, AKDT: -480, HST: -600,
+}
+
+/** Whether parseGo can read this zone abbreviation back. */
+export function isKnownZone(name: string): boolean {
+  return Object.hasOwn(ZONES, name.toUpperCase())
 }
 
 const OFFSET_ERROR = 'The UTC offset must be between -23:59 and +23:59.'
@@ -225,7 +236,7 @@ export function parseGo(input: string, layout: string, strict = false): Result<D
       case 'MST': {
         const letters = take(/^[A-Za-z]{1,5}/)
         if (letters !== null) {
-          const zone = ZONES[letters.toUpperCase()]
+          const zone = isKnownZone(letters) ? ZONES[letters.toUpperCase()] : undefined
           if (zone === undefined) {
             return err(`Unknown time zone "${letters}". Use a numeric offset, or one of ${Object.keys(ZONES).join(', ')}.`)
           }

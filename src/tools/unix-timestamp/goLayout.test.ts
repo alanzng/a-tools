@@ -95,3 +95,8 @@ describe('parseGo', () => {
   })
   it('rejects leftover input', () => expect(parseGo('2026-12-01 junk', layout('DateOnly'))).toBeNull())
 })
+
+describe('formatGo at the edges of the Date range', () => {
+  it.each([[8.64e15, 60], [-8.64e15, -480]])('returns empty instead of throwing for %d shifted %d minutes', (ms, off) =>
+    expect(formatGo(ms, layout('RFC1123'), { offsetMinutes: off, name: '' })).toBe(''))
+})

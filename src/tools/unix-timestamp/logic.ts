@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@/kit'
-import { GO_FORMATS, WEEKDAYS, formatGo, parseGo, type DateParts, type GoZone } from './goLayout'
+import { GO_FORMATS, WEEKDAYS, formatGo, isKnownZone, parseGo, type DateParts, type GoZone } from './goLayout'
 
 export type TimestampUnit = 'seconds' | 'milliseconds'
 
@@ -126,7 +126,8 @@ export function goZone(ms: number, mode: ZoneMode): GoZone {
   const date = new Date(ms)
   const short = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
     .formatToParts(date).find((p) => p.type === 'timeZoneName')?.value ?? ''
-  return { offsetMinutes: -date.getTimezoneOffset(), name: /^[A-Z]{2,5}$/.test(short) ? short : '' }
+  // Use the name only if the date box can read it back; otherwise Go's numeric form (+07).
+  return { offsetMinutes: -date.getTimezoneOffset(), name: isKnownZone(short) ? short : '' }
 }
 
 export function describeGo(ms: number, mode: ZoneMode): Array<{ name: string; value: string }> {

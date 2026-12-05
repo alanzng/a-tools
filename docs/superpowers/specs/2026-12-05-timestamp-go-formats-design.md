@@ -35,14 +35,14 @@ Make the Unix Timestamp Converter speak the named time formats Go uses (`RFC3339
 
 **Formatting**
 - A UTC / Local toggle (persisted with `useToolOption`) applies to the whole format list.
-- `MST` prints `UTC` in UTC mode; in Local mode, the short alphabetic zone name from `Intl` if there is one, otherwise a numeric `+07` / `-0330` style as Go does for unnamed zones.
+- `MST` prints `UTC` in UTC mode; in Local mode, the short zone name from `Intl` if the date box accepts it (see Parsing), otherwise a numeric `+07` / `-0330` style as Go does for unnamed zones.
 - Micro/nano fields pad the ms value with zeros (`.123000`, `.123000000`).
 
 **Parsing**
-- Try the existing ISO 8601 parser first (unchanged behaviour), then each Go layout. First match wins; report its name. ISO input reports "ISO 8601"/"RFC3339" as appropriate.
+- Try each Go layout first (a strict pass for exact shapes, then Go's lenient pass), then the existing ISO 8601 parser (unchanged behaviour). First match wins; report its name, so `2026-12-01` reads as DateOnly and anything only ISO accepts reads as "ISO 8601". Instants and errors are the same either order; only the label differs.
 - Formats without a full date (`Kitchen`, `Stamp*`, `TimeOnly`) are output only, never parsed.
 - `DateTime` / `DateOnly` and other layouts with no zone are read as local time, consistent with today's ISO behaviour.
-- Zone abbreviations accepted: `UTC`, `GMT`, `Z`, and the RFC 822 US zones `EST EDT CST CDT MST MDT PST PDT`. Any other abbreviation gives a clear inline error naming the accepted ones.
+- Zone abbreviations accepted: `UTC`, `GMT`, `Z`, the RFC 822 US zones `EST EDT CST CDT MST MDT PST PDT`, and `AKST AKDT HST` so US browsers' own local names read back. Local-mode output uses the browser's abbreviation only when it is in this list, otherwise Go's numeric form. Any other abbreviation gives a clear inline error naming the accepted ones.
 - Weekday names, when present, must match the date; a mismatch is an error.
 - Two-digit years (`RFC822`, `RFC850`) follow Go: 69–99 → 19xx, 00–68 → 20xx.
 - Existing range, rollover and DST-gap checks apply to every format.
@@ -50,7 +50,7 @@ Make the Unix Timestamp Converter speak the named time formats Go uses (`RFC3339
 
 **UI**
 - Timestamp → date: keep Local / UTC / ISO 8601 rows; add the UTC/Local toggle and a compact list of the named formats, each with its own copy button.
-- Date → timestamp: hint line shows the matched format; placeholder and error message mention that Go formats are accepted.
+- Date → timestamp: hint line shows the matched format, or when idle says ISO 8601 and Go formats are accepted; the error message names an RFC1123 example. The placeholder stays ISO.
 - Follow the dense terminal style; check both themes in a real browser.
 
 ## Left to the builder
