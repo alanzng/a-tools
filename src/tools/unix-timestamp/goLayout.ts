@@ -133,8 +133,10 @@ const OFFSET_ERROR = 'The UTC offset must be between -23:59 and +23:59.'
 /**
  * Reads `input` as `layout`. Returns null when the text does not have the layout's shape, or an
  * error when it does but a field is unusable. Calendar validity and the weekday are not checked.
+ * Like Go, it also accepts a numeric zone where a zone name goes, and a fraction after the seconds;
+ * `strict` turns both off, so the text must have exactly the layout's shape.
  */
-export function parseGo(input: string, layout: string): Result<DateParts> | null {
+export function parseGo(input: string, layout: string, strict = false): Result<DateParts> | null {
   const s = input.trim()
   const tokens = tokenizeLayout(layout)
   let pos = 0
@@ -207,7 +209,7 @@ export function parseGo(input: string, layout: string): Result<DateParts> | null
         second = v
         // Like Go, accept a fraction after the seconds even when the layout has none.
         const next = tokens[i + 1]
-        if (!(next && 'field' in next && next.field.startsWith('.'))) millisecond = fraction(/^\.\d{1,9}(?!\d)/) ?? 0
+        if (!strict && !(next && 'field' in next && next.field.startsWith('.'))) millisecond = fraction(/^\.\d{1,9}(?!\d)/) ?? 0
         break
       }
       case 'PM': {
@@ -231,7 +233,7 @@ export function parseGo(input: string, layout: string): Result<DateParts> | null
           break
         }
         const m = /^([+-])(\d{2})(\d{2})?(?!\d)/.exec(s.slice(pos))
-        if (!m) return null
+        if (!m || strict) return null
         pos += m[0].length
         const o = signed(m[1]!, m[2]!, m[3] ?? '')
         if (o instanceof Error) return err(o.message)
