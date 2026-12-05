@@ -6,7 +6,7 @@ const tool: ToolDescriptor = {
   name: 'Unix Timestamp Converter',
   description: 'Convert between Unix timestamps and dates.',
   category: 'converters',
-  keywords: ['unix', 'timestamp', 'epoch', 'date', 'time', 'iso', 'utc'],
+  keywords: ['unix', 'timestamp', 'epoch', 'date', 'time', 'iso', 'utc', 'go', 'golang', 'rfc3339', 'rfc1123', 'ansic'],
   icon: Clock,
   component: () => import('./Tool'),
 }

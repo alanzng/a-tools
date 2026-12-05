@@ -48,4 +48,31 @@ describe('Unix timestamp converter', () => {
     await user.type(screen.getByLabelText('Timestamp'), String(Math.floor(Date.now() / 1000) - 7200))
     expect(screen.getByText(/2 hours ago/)).toBeInTheDocument()
   })
+
+  it('shows Go formats in UTC by default', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Timestamp'), '1796121000')
+    expect(screen.getByLabelText('RFC3339')).toHaveValue('2026-12-01T10:30:00Z')
+    expect(screen.getByLabelText('ANSIC')).toHaveValue('Tue Dec  1 10:30:00 2026')
+  })
+
+  it('switches the Go formats to local time', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Timestamp'), '1796121000')
+    await user.click(screen.getByRole('radio', { name: 'Local' }))
+    const off = -new Date(1796121000000).getTimezoneOffset()
+    const value = (screen.getByLabelText('RFC3339') as HTMLTextAreaElement).value
+    if (off === 0) expect(value).toBe('2026-12-01T10:30:00Z')
+    else expect(value).not.toBe('2026-12-01T10:30:00Z')
+  })
+
+  it('reads a Go-format date and names the format', async () => {
+    const user = userEvent.setup()
+    render(<Tool />)
+    await user.type(screen.getByLabelText('Date'), 'Tue, 01 Dec 2026 10:30:00 GMT')
+    expect(screen.getByLabelText('Seconds')).toHaveValue('1796121000')
+    expect(screen.getByText('Read as RFC1123')).toBeInTheDocument()
+  })
 })
