@@ -1,3 +1,5 @@
+import { err, ok, type Result } from '@/kit'
+
 /**
  * A small subset of Go's reference-time layouts (time.Format / time.Parse), enough for Go's named
  * format constants. Precision is milliseconds: JavaScript dates go no finer.
@@ -106,4 +108,149 @@ export function formatGo(ms: number, layout: string, zone: GoZone): string {
     }
   }
   return tokenizeLayout(layout).map((t) => ('lit' in t ? t.lit : field(t.field))).join('')
+}
+
+/** Date and time fields read from text. offsetMinutes null = no zone given (local time). */
+export type DateParts = {
+  year: number
+  month: number // 1-12
+  day: number
+  hour: number
+  minute: number
+  second: number
+  millisecond: number
+  offsetMinutes: number | null
+  weekday: number | null // 0 = Sunday
+}
+
+/** UTC, GMT, Z and the US zones RFC 822 defines, in minutes east of UTC. */
+const ZONES: Record<string, number> = {
+  UTC: 0, GMT: 0, Z: 0, EST: -300, EDT: -240, CST: -360, CDT: -300, MST: -420, MDT: -360, PST: -480, PDT: -420,
+}
+
+const OFFSET_ERROR = 'The UTC offset must be between -23:59 and +23:59.'
+
+/**
+ * Reads `input` as `layout`. Returns null when the text does not have the layout's shape, or an
+ * error when it does but a field is unusable. Calendar validity and the weekday are not checked.
+ */
+export function parseGo(input: string, layout: string): Result<DateParts> | null {
+  const s = input.trim()
+  const tokens = tokenizeLayout(layout)
+  let pos = 0
+  let year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0, millisecond = 0
+  let hour12: number | null = null, pm: boolean | null = null
+  let offsetMinutes: number | null = null, weekday: number | null = null
+
+  const take = (re: RegExp): string | null => {
+    const m = re.exec(s.slice(pos))
+    if (!m) return null
+    pos += m[0].length
+    return m[0]
+  }
+  const num = (re: RegExp): number | null => {
+    const t = take(re)
+    return t === null ? null : Number(t)
+  }
+  const name = (names: string[], short: boolean): number | null => {
+    const rest = s.slice(pos).toLowerCase()
+    const i = names.findIndex((n) => rest.startsWith((short ? n.slice(0, 3) : n).toLowerCase()))
+    if (i < 0) return null
+    pos += short ? 3 : names[i]!.length
+    return i
+  }
+  const fraction = (re: RegExp): number | null => {
+    const t = take(re)
+    return t === null ? null : Number(t.slice(1, 4).padEnd(3, '0'))
+  }
+  const signed = (sign: string, hh: string, mm: string): number | Error => {
+    const h = Number(hh), m = Number(mm || 0)
+    if (h > 23 || m > 59) return new Error(OFFSET_ERROR)
+    return (sign === '-' ? -1 : 1) * (h * 60 + m)
+  }
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]!
+    if ('lit' in t) {
+      if (!s.startsWith(t.lit, pos)) return null
+      pos += t.lit.length
+      continue
+    }
+    let v: number | null
+    switch (t.field) {
+      case 'January': case 'Jan':
+        if ((v = name(MONTHS, t.field === 'Jan')) === null) return null
+        month = v + 1
+        break
+      case 'Monday': case 'Mon':
+        if ((v = name(WEEKDAYS, t.field === 'Mon')) === null) return null
+        weekday = v
+        break
+      case '2006': if ((v = num(/^\d{4}/)) === null) return null; year = v; break
+      case '06':
+        if ((v = num(/^\d{2}/)) === null) return null
+        year = v >= 69 ? 1900 + v : 2000 + v
+        break
+      case '01': if ((v = num(/^\d{2}/)) === null) return null; month = v; break
+      case '1': if ((v = num(/^\d{1,2}/)) === null) return null; month = v; break
+      case '02': if ((v = num(/^\d{2}/)) === null) return null; day = v; break
+      case '_2': if ((v = num(/^ ?\d{1,2}/)) === null) return null; day = v; break
+      case '2': if ((v = num(/^\d{1,2}/)) === null) return null; day = v; break
+      case '15': if ((v = num(/^\d{2}/)) === null) return null; hour = v; break
+      case '03': case '3':
+        if ((v = num(t.field === '03' ? /^\d{2}/ : /^\d{1,2}/)) === null || v < 1 || v > 12) return null
+        hour12 = v
+        break
+      case '04': if ((v = num(/^\d{2}/)) === null) return null; minute = v; break
+      case '05': {
+        if ((v = num(/^\d{2}/)) === null) return null
+        second = v
+        // Like Go, accept a fraction after the seconds even when the layout has none.
+        const next = tokens[i + 1]
+        if (!(next && 'field' in next && next.field.startsWith('.'))) millisecond = fraction(/^\.\d{1,9}(?!\d)/) ?? 0
+        break
+      }
+      case 'PM': {
+        const ap = take(/^[AaPp][Mm]/)
+        if (ap === null) return null
+        pm = ap.toUpperCase() === 'PM'
+        break
+      }
+      case '.000': if ((v = fraction(/^\.\d{3}(?!\d)/)) === null) return null; millisecond = v; break
+      case '.000000': if ((v = fraction(/^\.\d{6}(?!\d)/)) === null) return null; millisecond = v; break
+      case '.000000000': if ((v = fraction(/^\.\d{9}(?!\d)/)) === null) return null; millisecond = v; break
+      case '.999999999': millisecond = fraction(/^\.\d{1,9}(?!\d)/) ?? 0; break
+      case 'MST': {
+        const letters = take(/^[A-Za-z]{1,5}/)
+        if (letters !== null) {
+          const zone = ZONES[letters.toUpperCase()]
+          if (zone === undefined) {
+            return err(`Unknown time zone "${letters}". Use a numeric offset, or one of ${Object.keys(ZONES).join(', ')}.`)
+          }
+          offsetMinutes = zone
+          break
+        }
+        const m = /^([+-])(\d{2})(\d{2})?(?!\d)/.exec(s.slice(pos))
+        if (!m) return null
+        pos += m[0].length
+        const o = signed(m[1]!, m[2]!, m[3] ?? '')
+        if (o instanceof Error) return err(o.message)
+        offsetMinutes = o
+        break
+      }
+      case '-0700': case 'Z07:00': {
+        if (t.field === 'Z07:00' && take(/^[Zz]/) !== null) { offsetMinutes = 0; break }
+        const m = (t.field === '-0700' ? /^([+-])(\d{2})(\d{2})/ : /^([+-])(\d{2}):(\d{2})/).exec(s.slice(pos))
+        if (!m) return null
+        pos += m[0].length
+        const o = signed(m[1]!, m[2]!, m[3]!)
+        if (o instanceof Error) return err(o.message)
+        offsetMinutes = o
+        break
+      }
+    }
+  }
+  if (pos !== s.length) return null
+  if (hour12 !== null) hour = (hour12 % 12) + (pm ? 12 : 0)
+  return ok({ year, month, day, hour, minute, second, millisecond, offsetMinutes, weekday })
 }
